@@ -51,6 +51,7 @@ export default async function ValuationPage({ searchParams }: { searchParams: Pr
               <p className="sub">Get a considered figure from people who have valued homes on your street since 2004, not a guess from a computer. Sales or lettings, it takes two minutes to book.</p>
             </div>
             <ValuationWizard initialIntent={intent} initialPostcode={postcode} />
+            <ZooplaEstimate />
             <div className="vx-extra">
               <ul className="vx-ticks">
                 <li>Free and without obligation</li>
@@ -59,7 +60,6 @@ export default async function ValuationPage({ searchParams }: { searchParams: Pr
                 <li>Sales and rental valuations</li>
               </ul>
               <p className="vx-call">Prefer to talk? <a href="tel:+442089049005">020 8904 9005</a></p>
-              <ZooplaEstimate />
             </div>
           </div>
         </section>
