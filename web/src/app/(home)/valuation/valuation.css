@@ -231,3 +231,11 @@
 .vx-est-mkt a { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line, #EAE6DA); color: var(--ink, #23211A); text-decoration: none; }
 .vx-est-mkt a span { min-width: 0; }
 .vx-est-fine { font-size: 0.76rem; color: var(--faint, #8E8975); margin-top: 8px; }
+
+/* Zoopla's instant estimate (loaded only on click) */
+.vx-zoopla { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; position: relative; }
+.vx-zoopla p { margin: 0; color: var(--ink-soft); }
+.vx-zoopla .btn { cursor: pointer; font: inherit; font-weight: 600; }
+.vx-zoopla .btn[disabled] { opacity: 0.7; cursor: progress; }
+.vx-zoopla-note { font-size: 0.82rem; color: var(--faint, #8E8975) !important; }
+.vx-zoopla-hook { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; opacity: 0; pointer-events: none; overflow: hidden; }

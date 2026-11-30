@@ -5,6 +5,7 @@ import { AccreditationBand } from '../AccreditationBand'
 import { PageChrome } from '../PageChrome'
 import { Reviews } from '../Reviews'
 import { ValuationWizard } from './ValuationWizard'
+import { ZooplaEstimate } from './ZooplaEstimate'
 import './valuation.css'
 
 export const metadata: Metadata = {
@@ -58,6 +59,7 @@ export default async function ValuationPage({ searchParams }: { searchParams: Pr
                 <li>Sales and rental valuations</li>
               </ul>
               <p className="vx-call">Prefer to talk? <a href="tel:+442089049005">020 8904 9005</a></p>
+              <ZooplaEstimate />
             </div>
           </div>
         </section>
