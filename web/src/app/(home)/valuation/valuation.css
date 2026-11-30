@@ -2,7 +2,7 @@
 
 .vx-hero { padding: clamp(120px, 16vh, 170px) 0 clamp(50px, 8vh, 90px); background:
   radial-gradient(ellipse 60% 50% at 85% 20%, rgba(247,240,222,0.9), transparent 70%), var(--bg); }
-.vx-hero-grid { display: grid; grid-template-columns: 1fr minmax(380px, 520px); grid-template-rows: auto 1fr; column-gap: clamp(30px, 5vw, 72px); align-items: start; }
+.vx-hero-grid { display: grid; grid-template-columns: 1fr minmax(380px, 520px); grid-template-rows: auto 1fr auto; column-gap: clamp(30px, 5vw, 72px); align-items: start; }
 .vx-hero-grid > .vx-card { grid-column: 2; grid-row: 1 / span 2; }
 .vx-extra { grid-column: 1; }
 /* On phones the form comes straight after the headline, before the reassurance list. */
@@ -233,7 +233,10 @@
 .vx-est-fine { font-size: 0.76rem; color: var(--faint, #8E8975); margin-top: 8px; }
 
 /* Zoopla's instant estimate (loaded only on click) */
-.vx-zoopla { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; position: relative; }
+.vx-zoopla { margin-top: 18px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface, #fff); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; position: relative; }
+.vx-hero-grid > .vx-zoopla { grid-column: 2; grid-row: 3; }
+.vx-zoopla .vx-zoopla-note { flex-basis: 100%; }
+@media (max-width: 980px) { .vx-hero-grid > .vx-zoopla { grid-column: 1; grid-row: auto; margin-top: -8px; } }
 .vx-zoopla p { margin: 0; color: var(--ink-soft); }
 .vx-zoopla .btn { cursor: pointer; font: inherit; font-weight: 600; }
 .vx-zoopla .btn[disabled] { opacity: 0.7; cursor: progress; }
