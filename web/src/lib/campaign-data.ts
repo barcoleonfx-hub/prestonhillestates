@@ -142,7 +142,10 @@ export async function audienceContacts(a: Audience, opts: { ignoreRoles?: boolea
   const rows = await db.select().from(contacts).where(and(...conds)).orderBy(asc(contacts.createdAt))
   const areas = a.areas.split(/[,;]+/).map((x) => x.trim()).filter(Boolean)
   const seen = new Set<string>()
-  return rows.filter((c) => {
+  // People added by hand come first, whatever the filters say; they still can't be unsubscribed or do-not-contact.
+  const added = a.include?.length ? (await db.select().from(contacts).where(and(inArray(contacts.id, a.include.slice(0, 500)), isNotNull(contacts.email), eq(contacts.archived, false), eq(contacts.doNotContact, false), eq(contacts.marketingOptOut, false))))
+    .filter((c) => { const e = (c.email ?? '').trim().toLowerCase(); if (!EMAIL.test(e) || seen.has(e) || (!opts.keepExcluded && a.exclude?.includes(c.id))) return false; seen.add(e); return true }) : []
+  return [...added, ...rows.filter((c) => {
     const e = (c.email ?? '').trim().toLowerCase()
     if (!EMAIL.test(e) || seen.has(e)) return false
     if (!opts.ignoreRoles && !rolesFrom(c.roles).some((r) => a.roles.includes(r))) return false
@@ -154,7 +157,18 @@ export async function audienceContacts(a: Audience, opts: { ignoreRoles?: boolea
     }
     seen.add(e)
     return true
-  })
+  })]
+}
+
+/** The people added by hand, for the editor (with why any of them won't get it). */
+export async function addedPeople(ids: string[]): Promise<{ id: string; name: string; email: string; blocked: string | null }[]> {
+  if (!ids.length) return []
+  await ready()
+  const rows = await db.select().from(contacts).where(inArray(contacts.id, ids.slice(0, 500)))
+  return ids.map((id) => rows.find((c) => c.id === id)).filter((c): c is Contact => !!c).map((c) => ({
+    id: c.id, name: c.name, email: (c.email ?? '').trim(),
+    blocked: c.marketingOptOut ? 'Unsubscribed, so won’t get it' : c.doNotContact ? 'Marked do not contact, so won’t get it' : c.archived ? 'Archived, so won’t get it' : null,
+  }))
 }
 
 export type Person = { id: string; name: string; email: string; roles: Role[]; area: string | null; enquiries: number; last: { what: string; date: string } | null; excluded: boolean; status?: string; error?: string | null }
@@ -209,9 +223,9 @@ export function peopleCsv(people: Person[]) {
 
 /** Size of the audience, and how it splits, for the editor. */
 export async function audienceSummary(a: Audience) {
-  const everyone = await audienceContacts(a, { ignoreRoles: true })
+  const everyone = await audienceContacts({ ...a, include: [] }, { ignoreRoles: true })
   const byRole = Object.fromEntries(ALL_ROLES.map((r) => [r, everyone.filter((c) => rolesFrom(c.roles).includes(r)).length])) as Record<Role, number>
-  const chosen = everyone.filter((c) => rolesFrom(c.roles).some((r) => a.roles.includes(r)))
+  const chosen = await audienceContacts(a)
   return { total: chosen.length, byRole, samples: ALL_ROLES.map((r) => chosen.find((c) => rolesFrom(c.roles).includes(r) && (c.maxPrice || c.areas || c.address)) ?? chosen.find((c) => rolesFrom(c.roles).includes(r))).filter(Boolean) as Contact[] }
 }
 
