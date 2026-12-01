@@ -2,13 +2,14 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { eq } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { db, ready } from '@/db/client'
-import { campaigns } from '@/db/schema'
+import { campaigns, contacts } from '@/db/schema'
 import { requireAdmin, requireRole } from '@/lib/auth'
 import { TEMPLATES, renderCampaign, type Audience, type Content, type Reader } from '@/lib/campaign'
-import { audienceList, recipientList, audienceSummary, campaignLimits, campaignProgress, campaignShared, monthLabel, parseContent, queueCampaign, readerFor, setCampaignLimits, spotlightFor } from '@/lib/campaign-data'
-import { audit } from '@/lib/contacts'
+import { addedPeople, audienceList, recipientList, audienceSummary, campaignLimits, campaignProgress, campaignShared, monthLabel, parseContent, queueCampaign, readerFor, setCampaignLimits, spotlightFor } from '@/lib/campaign-data'
+import { audit, upsertContact } from '@/lib/contacts'
+import { normEmail } from '@/lib/crm-options'
 import { bulkSender, mailboxStatus } from '@/lib/mailbox'
 import { siteBase } from '@/lib/property-email-data'
 import { now, uid } from '@/lib/util'
@@ -17,6 +18,7 @@ const clean = (a: Audience): Audience => ({
   roles: a.roles.filter((r) => ['buyer', 'tenant', 'landlord', 'seller', 'other'].includes(r)),
   areas: String(a.areas ?? '').slice(0, 200), activeMonths: a.activeMonths ? Math.max(1, Math.min(120, Math.round(a.activeMonths))) : null,
   exclude: [...new Set((a.exclude ?? []).map(String))].slice(0, 20_000),
+  include: [...new Set((a.include ?? []).map(String))].slice(0, 500),
 })
 
 export async function createCampaign(form: FormData) {
@@ -160,4 +162,37 @@ export async function loadSpotlight(propertyId: string) {
   await requireAdmin()
   await ready()
   return spotlightFor(propertyId, await siteBase())
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export type Added = { id: string; name: string; email: string; blocked: string | null }
+
+/**
+ * "Add someone by email": finds the person on the contacts list (or adds them, if they're new) so they can be put on
+ * a campaign by hand. Several addresses can be pasted at once. Anyone unsubscribed or marked do-not-contact is
+ * refused, with the reason.
+ */
+export async function addPeopleByEmail(raw: string, name: string): Promise<{ added: Added[]; errors: string[] }> {
+  const me = await requireAdmin()
+  await ready()
+  const emails = [...new Set(String(raw ?? '').split(/[\s,;]+/).map((x) => x.trim().replace(/^<|>$/g, '').toLowerCase()).filter(Boolean))].slice(0, 50)
+  const added: Added[] = [], errors: string[] = []
+  for (const email of emails) {
+    if (!EMAIL_RE.test(email)) { errors.push(`“${email}” isn’t an email address.`); continue }
+    const found = await db.query.contacts.findFirst({ where: and(eq(contacts.emailNorm, normEmail(email)), eq(contacts.archived, false)), orderBy: desc(contacts.lastContactAt) })
+    if (found?.marketingOptOut) { errors.push(`${email} unsubscribed from our emails, so can’t be added.`); continue }
+    if (found?.doNotContact) { errors.push(`${email} is marked “do not contact”, so can’t be added.`); continue }
+    const id = found?.id ?? await upsertContact({ name: (emails.length === 1 && name.trim()) || email.split('@')[0], email, source: 'Added to an email campaign', by: me.id, touch: false })
+    if (!found) await audit(me.id, 'add_contact_for_campaign', 'contact', id, email)
+    const [p] = await addedPeople([id])
+    if (p) added.push(p)
+  }
+  return { added, errors }
+}
+
+/** Names and emails of the people added by hand, for the editor. */
+export async function loadAdded(ids: string[]): Promise<Added[]> {
+  await requireAdmin()
+  return addedPeople(ids.map(String).slice(0, 500))
 }

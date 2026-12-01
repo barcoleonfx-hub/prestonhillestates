@@ -6,6 +6,7 @@ import {
   ALL_ROLES, NEWS_LIBRARY, ROLES, campaignFields, fromLibrary, newBlock, renderCampaign, withCampaignFields,
   type Audience, type Block, type BlockKind, type Content, type Reader, type Role, type Shared,
 } from '@/lib/campaign'
+import { AddByEmail } from './AddByEmail'
 import { countAudience, loadSpotlight, saveCampaign, startCampaign, testCampaign } from '../../../campaign-actions'
 import { PeopleList } from './PeopleList'
 import { AiWrite } from '../../AiWrite'
@@ -188,7 +189,8 @@ export function CampaignEditor(p: Props) {
               </select>
             </div>
           </div>
-          <p className="card-sub" style={{ marginTop: 10 }}>Only people on your <b>enquiries list</b> are included: anyone who has enquired about a home, asked for a valuation or registered with us. Someone with two roles counts once. People who unsubscribed, archived contacts and anyone marked “Do not call back” are always left out.</p>
+          <AddByEmail ids={audience.include ?? []} onChange={(ids) => setAudience((a) => ({ ...a, include: ids }))} ro={p.readOnly} />
+          <p className="card-sub" style={{ marginTop: 10 }}>Apart from anyone you add by email, only people on your <b>enquiries list</b> are included: anyone who has enquired about a home, asked for a valuation or registered with us. Someone with two roles counts once. People who unsubscribed, archived contacts and anyone marked “Do not call back” are always left out.</p>
           <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => setShowPeople(!showPeople)} aria-expanded={showPeople}>
             {showPeople ? 'Hide the list' : `See who’s on the list (${summary.total.toLocaleString('en-GB')})`}
           </button>

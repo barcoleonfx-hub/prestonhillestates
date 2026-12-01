@@ -12,7 +12,8 @@ export const ROLES: { value: Role; label: string; plural: string }[] = [
 ]
 
 // Only people who have made an enquiry with us are ever emailed; `exclude` holds anyone staff have taken off by hand.
-export type Audience = { roles: Role[]; areas: string; activeMonths: number | null; exclude?: string[] }
+// `include` holds people added by hand by email: they get it whatever the filters say (unless they've unsubscribed).
+export type Audience = { roles: Role[]; areas: string; activeMonths: number | null; exclude?: string[]; include?: string[] }
 
 export type Block =
   | { id: string; kind: 'letter'; title: string; body: string }
