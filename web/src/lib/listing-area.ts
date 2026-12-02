@@ -7,7 +7,7 @@ import { metresBetween, osgbToLatLon, walkMinutes, type LatLon } from './geo'
 import { positionOf } from './postcode-geo'
 import { STATIONS, stationByName } from './stations'
 
-export type NearStation = { name: string; lines: string[]; metres: number; minutes: number }
+export type NearStation = { name: string; lines: string[]; metres: number; minutes: number; lat: number; lon: number }
 export type ListingArea = { home: LatLon | null; stations: NearStation[]; places: Place[]; fromOsm: boolean }
 
 export async function listingArea(p: { latitude: number | null; longitude: number | null; postcode: string | null }): Promise<ListingArea> {
@@ -26,7 +26,7 @@ export async function listingArea(p: { latitude: number | null; longitude: numbe
     if (st && !exact.has(st.name)) exact.set(st.name, r)
   }
   const stations = STATIONS
-    .map((s) => { const at = exact.get(s.name) ?? s; const metres = Math.round(metresBetween(home!, at)); return { name: s.name, lines: s.lines, metres, minutes: walkMinutes(metres) } })
+    .map((s) => { const at = exact.get(s.name) ?? s; const metres = Math.round(metresBetween(home!, at)); return { name: s.name, lines: s.lines, metres, minutes: walkMinutes(metres), lat: at.lat, lon: at.lon } })
     .sort((a, b) => a.metres - b.metres)
     .filter((s, i) => i === 0 || s.metres <= 3500)
     .slice(0, 3)
