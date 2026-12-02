@@ -14,29 +14,44 @@ export const dynamic = 'force-dynamic'
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const ART: Record<string, string> = { flat: 'fc-block', maisonette: 'fc-block', studio: 'fc-block', terraced_house: 'fc-terrace', end_terrace_house: 'fc-terrace', town_house: 'fc-terrace' }
 
-/** "Featured this week": the newest live listings, featured ones first, as cards in the approved design. */
-async function listingCards(): Promise<string> {
-  const rows = (await listPublished({}).catch(() => [])).slice(0, 3)
-  if (rows.length === 0) {
-    return `<div class="empty-card">New homes are added every week. <a href="/properties">See everything available</a>, or <a href="#valuation">ask us to value yours</a>.</div>`
-  }
-  return rows.map((p, i) => {
-    const price = priceLabel(p)
-    const priceHtml = p.channel === 'let' ? esc(price).replace(/ (pcm|pw|pa)$/, ' <small>$1</small>') : esc(price)
-    const meta = [
-      p.bedrooms ? `${p.bedrooms} bed` : '',
-      p.channel === 'let' ? (p.bathrooms ? `${p.bathrooms} bath` : '') : p.receptions ? `${p.receptions} rec` : '',
-      labelFor(PROPERTY_TYPES, p.propertyType),
-    ].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')
-    const visual = p.cover
-      ? `<img class="photo" src="${esc(p.cover.url)}" alt="" loading="lazy"/>`
-      : `<svg viewBox="0 0 400 240"><use href="#${ART[p.propertyType ?? ''] ?? 'fc-semi'}"/></svg>`
-    const status = p.status !== 'available' ? `<span class="status">${esc(statusLabel(p.status))}</span>` : ''
-    return `<a class="prop rv${i ? ` d${i}` : ''}" href="/properties/${esc(slugFor(p))}">
+/** One listing card, in the approved design. */
+function card(p: Awaited<ReturnType<typeof listPublished>>[number], i: number): string {
+  const price = priceLabel(p)
+  const priceHtml = p.channel === 'let' ? esc(price).replace(/ (pcm|pw|pa)$/, ' <small>$1</small>') : esc(price)
+  const meta = [
+    p.bedrooms ? `${p.bedrooms} bed` : '',
+    p.channel === 'let' ? (p.bathrooms ? `${p.bathrooms} bath` : '') : p.receptions ? `${p.receptions} rec` : '',
+    labelFor(PROPERTY_TYPES, p.propertyType),
+  ].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')
+  const visual = p.cover
+    ? `<img class="photo" src="${esc(p.cover.url)}" alt="" loading="lazy"/>`
+    : `<svg viewBox="0 0 400 240"><use href="#${ART[p.propertyType ?? ''] ?? 'fc-semi'}"/></svg>`
+  const status = p.status !== 'available' ? `<span class="status">${esc(statusLabel(p.status))}</span>` : ''
+  return `<a class="prop rv${i ? ` d${i}` : ''}" href="/properties/${esc(slugFor(p))}">
       <div class="visual"><span class="pill${p.channel === 'let' ? ' let' : ''}">${p.channel === 'let' ? 'To let' : 'For sale'}</span>${status}${visual}</div>
       <div class="body"><div class="price">${priceHtml}</div><div class="addr">${esc(displayAddressFor(p))}</div><div class="meta">${meta}</div></div>
     </a>`
-  }).join('\n')
+}
+
+/**
+ * "Featured this week": homes for sale and homes to rent in their own rows, so the two are never mixed up. Each row
+ * shows the newest live listings (featured ones first), still-available homes before ones already under offer or let
+ * agreed; withdrawn homes aren't shown here.
+ */
+async function listingCards(): Promise<string> {
+  const all = (await listPublished({}).catch(() => [])).filter((p) => p.status !== 'withdrawn')
+  const pick = (ch: 'sale' | 'let') => all.filter((p) => p.channel === ch).sort((a, b) => Number(b.status === 'available') - Number(a.status === 'available')).slice(0, 3)
+  const groups = [
+    { rows: pick('sale'), title: 'Homes for <em>sale</em>', link: '/properties?channel=sale', more: 'All homes for sale' },
+    { rows: pick('let'), title: 'Homes to <em>rent</em>', link: '/properties?channel=let', more: 'All homes to rent' },
+  ].filter((g) => g.rows.length)
+  if (!groups.length) {
+    return `<div class="empty-card">New homes are added every week. <a href="/properties">See everything available</a>, or <a href="#valuation">ask us to value yours</a>.</div>`
+  }
+  return groups.map((g) => `<div class="lx-group">
+      <div class="lx-head"><h3>${g.title}</h3><a href="${g.link}">${g.more} →</a></div>
+      <div class="cardgrid">${g.rows.map(card).join('\n')}</div>
+    </div>`).join('\n')
 }
 
 const AREA_NAMES: Record<string, string> = { HA0: 'Wembley & Alperton', HA1: 'Harrow', HA2: 'South & North Harrow', HA3: 'Kenton & Harrow Weald', HA7: 'Stanmore', HA8: 'Edgware', HA9: 'Wembley', NW9: 'Kingsbury & Colindale' }
