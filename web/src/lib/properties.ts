@@ -1,4 +1,5 @@
 import 'server-only'
+import { publicAddress } from './public-address'
 import { and, asc, desc, eq, gte, isNull, like, lte, or, sql, inArray } from 'drizzle-orm'
 import { db, ready } from '@/db/client'
 import { media, properties, rooms, type Media, type Property, type Room } from '@/db/schema'
@@ -128,10 +129,17 @@ export function headlineFor(p: Pick<Property, 'headline' | 'bedrooms' | 'propert
   return `${beds}${type.toLowerCase()} ${p.channel === 'let' ? 'to rent' : 'for sale'}`.replace(/^./, (c) => c.toUpperCase())
 }
 
+/** The address the public sees (website, emails, window cards): never a door or flat number, never the full postcode. */
 export function displayAddressFor(p: Pick<Property, 'displayAddress' | 'street' | 'town' | 'postcode'>): string {
-  if (p.displayAddress) return p.displayAddress
+  if (p.displayAddress) return publicAddress(p.displayAddress)
   const outward = (p.postcode || '').trim().split(/\s+/)[0]
-  return [p.street, p.town, outward].filter(Boolean).join(', ')
+  return publicAddress([p.street, p.town, outward].filter(Boolean).join(', '))
+}
+
+/** The full address, for staff only (the portal): house name or number, street, town and postcode. */
+export function staffAddressFor(p: Pick<Property, 'addressLine1' | 'street' | 'town' | 'postcode' | 'displayAddress'>): string {
+  const full = [[p.addressLine1, p.street].filter(Boolean).join(' '), p.town, p.postcode].filter(Boolean).join(', ')
+  return full || p.displayAddress || ''
 }
 
 export function slugFor(p: Pick<Property, 'ref' | 'displayAddress' | 'street' | 'town' | 'postcode'>): string {

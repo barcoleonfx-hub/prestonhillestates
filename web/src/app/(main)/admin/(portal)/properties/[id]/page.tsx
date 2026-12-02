@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/auth'
-import { displayAddressFor, getProperty, slugFor } from '@/lib/properties'
+import { displayAddressFor, staffAddressFor, getProperty, slugFor } from '@/lib/properties'
 import { deleteProperty } from '../../../actions'
 import { PropertyEditor } from './PropertyEditor'
 import { DeleteButton } from './DeleteButton'
@@ -18,7 +18,7 @@ export default async function EditPropertyPage({ params }: { params: Promise<{ i
   const { id } = await params
   const p = await getProperty(id)
   if (!p) notFound()
-  const address = displayAddressFor(p)
+  const address = staffAddressFor(p) || displayAddressFor(p)
 
   return (
     <>

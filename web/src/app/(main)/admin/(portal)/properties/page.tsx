@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/auth'
 import { CHANNELS, STATUSES } from '@/lib/options'
-import { displayAddressFor, listForAdmin, priceLabel, statusLabel } from '@/lib/properties'
+import { displayAddressFor, staffAddressFor, listForAdmin, priceLabel, statusLabel } from '@/lib/properties'
 import { matchCounts } from '@/lib/matching'
 import { isNotNull, sql } from 'drizzle-orm'
 import { db } from '@/db/client'
@@ -95,7 +95,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
                     </td>
                     <td>
                       <Link href={`/admin/properties/${p.id}`} style={{ textDecoration: 'none' }}>
-                        <div className="addr-main">{displayAddressFor(p) || 'Untitled property'}</div>
+                        <div className="addr-main">{staffAddressFor(p) || displayAddressFor(p) || 'Untitled property'}</div>
                         <div className="addr-sub">{p.ref} · {p.channel === 'let' ? 'To let' : 'For sale'}{p.featured ? ' · Featured' : ''}</div>
                       </Link>
                     </td>

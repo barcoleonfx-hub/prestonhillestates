@@ -10,6 +10,8 @@ import {
 import { formatGBP } from '@/lib/util'
 import { embedUrl } from '@/lib/video'
 import { Gallery } from './Gallery'
+import { PropertyMap } from './PropertyMap'
+import { mapboxToken } from '@/lib/mapbox'
 import { EnquiryForm } from './EnquiryForm'
 import { MortgageBox, PropertyNote } from './MoreTools'
 import { LocalIntel, ValueBanner } from '@/components/LocalIntel'
@@ -128,7 +130,9 @@ export default async function PropertyPage({ params }: { params: Params }) {
   if (p.tenure && !isLet) facts.push([labelFor(TENURES, p.tenure), ''])
   if (p.newBuild) facts.push(['New build', ''])
 
-  const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.latitude != null && p.longitude != null ? `${p.latitude},${p.longitude}` : address)}`
+  // Never the exact spot: the street and area (no door number), and a map centre rounded to about 100 m.
+  const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+  const spot = area.home ? { lat: Math.round(area.home.lat * 1000) / 1000, lon: Math.round(area.home.lon * 1000) / 1000 } : null
 
   return (
     <div className="wrap">
@@ -249,6 +253,14 @@ export default async function PropertyPage({ params }: { params: Params }) {
               </details>
             ) : null}
 
+            {spot ? (
+              <section className="pmap-wrap" id="map">
+                <h2>Where it is</h2>
+                <PropertyMap lat={spot.lat} lon={spot.lon} label={address} token={mapboxToken()} stations={area.stations.map((st) => ({ name: st.name, lat: st.lat, lon: st.lon, walk: `about ${st.minutes} min walk` }))} />
+                <p className="acc-small">The circle shows roughly where the home is; we give the exact address when you book a viewing. Dark dots are the nearest stations. <a href={mapsLink} target="_blank" rel="noreferrer">Open the area in Google Maps</a></p>
+              </section>
+            ) : null}
+
             <details className="acc" id="stations">
               <summary><h2>Nearest stations</h2>{area.stations[0] ? <span className="acc-sum">{area.stations[0].name} · {distanceText(area.stations[0].metres)}</span> : null}<span className="acc-ic" aria-hidden="true" /></summary>
               <div className="acc-body">
@@ -307,7 +319,7 @@ export default async function PropertyPage({ params }: { params: Params }) {
                   <p className="sp-match">This home: <b>{[p.bedrooms != null ? (p.bedrooms === 0 ? 'studio' : `${p.bedrooms}-bed`) : '', labelFor(PROPERTY_TYPES, p.propertyType).toLowerCase()].filter(Boolean).join(' ') || 'this home'}</b>. Below are {lrTypeFor(p.propertyType) ? typePlural(lrTypeFor(p.propertyType)) : 'homes'} that have actually sold nearby, so you can judge the price for yourself. HM Land Registry doesn’t record bedrooms, so their sizes vary{p.bedrooms != null ? `; where we know a home had ${p.bedrooms} bedroom${p.bedrooms === 1 ? '' : 's'}, it’s marked, and any we know were a different size are left out` : ''}.</p>
                   {sold.near ? <SoldStats stats={sold.near.stats} note={sold.near.where} match={lrTypeFor(p.propertyType)} /> : null}
                   <SoldList sales={[...sold.onStreet, ...(sold.near?.recent ?? []).filter((r) => !sold.onStreet.some((x) => x.postcode === r.postcode && x.soldOn === r.soldOn && x.price === r.price))].slice(0, 8)} highlight={sold.street} />
-                  <p style={{ marginTop: 10 }}><a href={`/sold-prices?postcode=${encodeURIComponent(p.postcode ?? '')}`} style={{ color: 'var(--gold-deep)', fontWeight: 600 }}>See more sold prices near {p.postcode} →</a></p>
+                  <p style={{ marginTop: 10 }}><a href={`/sold-prices?postcode=${encodeURIComponent(p.postcode ?? '')}`} style={{ color: 'var(--gold-deep)', fontWeight: 600 }}>See more sold prices in {districtOf(p.postcode) ?? 'the area'} →</a></p>
                   <SoldCredit />
                 </div>
               </details>

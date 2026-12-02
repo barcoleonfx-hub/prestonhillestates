@@ -324,3 +324,11 @@
   .epc-mark i { min-width: 40px; }
   .near li { gap: 10px; padding: 12px 14px; }
 }
+
+/* Property page: where it is (an area circle, never a pin on the house) */
+.pmap-wrap { margin: 8px 0 18px; }
+.pmap-wrap h2 { margin: 0 0 12px; }
+.pmap { height: 340px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #EEE9DE; z-index: 0; position: relative; }
+.pmap-wrap .acc-small { margin-top: 10px; }
+.pmap .leaflet-control-attribution { font-size: 10px; }
+@media (max-width: 640px) { .pmap { height: 260px; } }
