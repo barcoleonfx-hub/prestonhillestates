@@ -137,12 +137,13 @@
   .hero-film .hf-era { transition: opacity 0.6s; }
   /* The moving-day film: the logo fades in over its last frame. */
   .hero-film.hf-keys { background: #EFE9DC url('/video/moving-day-poster.jpg') center / cover; }
-  .hf-reveal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding-bottom: 12%;
-    background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(251,250,246,0.82), rgba(251,250,246,0.55) 60%, rgba(251,250,246,0.25));
+  .hf-reveal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; text-align: center; padding-top: 4%;
+    /* The logo sits in the dusk sky, so the home glowing below stays in view. */
+    background: linear-gradient(180deg, rgba(16,20,36,0.62) 0%, rgba(16,20,36,0.32) 34%, rgba(16,20,36,0) 58%);
     opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
-  .hf-reveal svg { width: clamp(84px, 24%, 150px); height: auto; color: var(--gold); transform: translateY(8px) scale(0.96); transition: transform 1.4s cubic-bezier(.2,.7,.2,1); }
-  .hf-reveal .hf-name { font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.2rem, 2.2vw, 1.7rem); color: var(--ink); margin-top: 8px; transform: translateY(8px); transition: transform 1.4s cubic-bezier(.2,.7,.2,1) 0.1s; }
-  .hf-reveal .hf-since { font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 700; color: var(--gold-deep); }
+  .hf-reveal svg { width: clamp(56px, 14%, 96px); height: auto; color: var(--gold); filter: drop-shadow(0 2px 10px rgba(0,0,0,0.35)); transform: translateY(8px) scale(0.96); transition: transform 1.4s cubic-bezier(.2,.7,.2,1); }
+  .hf-reveal .hf-name { font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.15rem, 2vw, 1.55rem); color: #FBFAF6; margin-top: 6px; text-shadow: 0 1px 12px rgba(0,0,0,0.4); transform: translateY(8px); transition: transform 1.4s cubic-bezier(.2,.7,.2,1) 0.1s; }
+  .hf-reveal .hf-since { font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 700; color: #E8C977; text-shadow: 0 1px 8px rgba(0,0,0,0.4); }
   .hero-film.reveal .hf-reveal { opacity: 1; }
   .hero-film.reveal .hf-reveal svg, .hero-film.reveal .hf-reveal .hf-name { transform: none; }
   @media (prefers-reduced-motion: reduce) { .hf-reveal, .hf-reveal svg, .hf-reveal .hf-name { transition: none; } }

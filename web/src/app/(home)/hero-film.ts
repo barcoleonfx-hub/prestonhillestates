@@ -1,14 +1,14 @@
-// The homepage hero film. "preston-road" is the original (Preston Road station, 1960 to today). "moving-day" is the
-// keys being handed over in a new home: when it ends it holds on the last frame and the logo (a house held in an
+// The homepage hero film. "preston-road" is the original (Preston Road station, 1960 to today). "moving-day" is a
+// quiet local street at dusk, its windows lighting up one by one until one home glows brightest: when it ends it holds on the last frame and the logo (a house held in an
 // open hand) fades in over it, then it plays again. The logo is drawn by the page, not the video, so it's always sharp.
 //
 // To switch on the moving-day film, put moving-day-1280.mp4, moving-day-854.mp4, moving-day-poster.jpg and
 // moving-day-last.jpg in public/video, then set HERO_FILM below.
-export const HERO_FILM: 'preston-road' | 'moving-day' = 'preston-road'
+export const HERO_FILM: 'preston-road' | 'moving-day' = 'moving-day'
 const V = 1 // bump when the video files change, so browsers fetch the new ones
 
 const FIGURE = `<figure class="hero-film hf-keys" id="heroKeysFig">
-          <video id="heroKeys" muted playsinline autoplay preload="auto" poster="/video/moving-day-poster.jpg?v=${V}" aria-label="An estate agent hands the keys to a new home to its new owner">
+          <video id="heroKeys" muted playsinline autoplay preload="auto" poster="/video/moving-day-poster.jpg?v=${V}" aria-label="A quiet residential street at dusk, its windows lighting up one by one until one home glows warmly">
             <source src="/video/moving-day-854.mp4?v=${V}" type="video/mp4" media="(max-width: 700px)"/>
             <source src="/video/moving-day-1280.mp4?v=${V}" type="video/mp4"/>
           </video>
