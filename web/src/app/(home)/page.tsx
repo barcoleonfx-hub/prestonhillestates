@@ -5,6 +5,7 @@ import { ChatPrompt } from '@/components/ChatPrompt'
 import { listPublished, priceLabel, slugFor, displayAddressFor, statusLabel } from '@/lib/properties'
 import { labelFor, PROPERTY_TYPES } from '@/lib/options'
 import { MARKUP, SCRIPT } from './home-content'
+import { withHeroFilm } from './hero-film'
 import { LR_CREDIT, patchSummary } from '@/lib/sold-prices'
 import { googleSummary, reviewsFor } from '@/lib/reviews-data'
 import './reviews.css'
@@ -108,13 +109,15 @@ async function reviewsBand(): Promise<string | null> {
 
 export default async function HomePage() {
   const reviews = await reviewsBand()
-  const html = MARKUP.replace('<!--LISTINGS-->', await listingCards()).replace('<!--MARKET-->', await marketBand())
+  const page = MARKUP.replace('<!--LISTINGS-->', await listingCards()).replace('<!--MARKET-->', await marketBand())
     .replace(/<!--REVIEWS-->[\s\S]*?<!--\/REVIEWS-->/, (m) => reviews ?? m)
+  const { html, script: filmJs } = withHeroFilm(page)
   return (
     <>
       <BusinessLd base={portalUrl()} />
       <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: html }} />
       <Script id="home-js" strategy="afterInteractive">{SCRIPT}</Script>
+      {filmJs ? <Script id="hero-film-js" strategy="afterInteractive">{filmJs}</Script> : null}
       <ChatPrompt />
     </>
   )
