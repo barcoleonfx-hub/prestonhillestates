@@ -1,6 +1,7 @@
 // The homepage hero film. "preston-road" is the original (Preston Road station, 1960 to today). "moving-day" is a
-// quiet local street at dusk, its windows lighting up one by one until one home glows brightest: when it ends it holds on the last frame and the logo (a house held in an
-// open hand) fades in over it, then it plays again. The logo is drawn by the page, not the video, so it's always sharp.
+// quiet local street at dusk, its windows lighting up one by one until one home glows brightest. It plays once
+// (a little faster than filmed); when it ends it holds on the last frame and the logo (a house held in an open
+// hand) fades in over it and stays. The logo is drawn by the page, not the video, so it's always sharp.
 //
 // To switch on the moving-day film, put moving-day-1280.mp4, moving-day-854.mp4, moving-day-poster.jpg and
 // moving-day-last.jpg in public/video, then set HERO_FILM below.
@@ -26,15 +27,11 @@ const SCRIPT = `(function () {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     v.removeAttribute('autoplay'); v.pause(); v.poster = '/video/moving-day-last.jpg?v=${V}'; fig.classList.add('reveal'); return;
   }
-  var t1, t2;
-  // At the end: hold on the last frame, bring the logo in, then fade it out and play again.
-  v.addEventListener('ended', function () {
-    fig.classList.add('reveal');
-    t1 = setTimeout(function () {
-      fig.classList.remove('reveal');
-      t2 = setTimeout(function () { v.currentTime = 0; v.play().catch(function () {}); }, 900);
-    }, 4200);
-  });
+  // A touch quicker than filmed, so the slow zoom-in moves along a little faster.
+  v.defaultPlaybackRate = 1.15; v.playbackRate = 1.15;
+  v.addEventListener('play', function () { v.playbackRate = 1.15; });
+  // Plays once: at the end it stays on the last frame (the home glowing) and the logo comes in and stays.
+  v.addEventListener('ended', function () { fig.classList.add('reveal'); });
   if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
     es.forEach(function (e) { if (e.isIntersecting) { if (v.paused && !v.ended && !fig.classList.contains('reveal')) v.play().catch(function () {}); } else v.pause(); });
   }).observe(v);
