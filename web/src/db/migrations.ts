@@ -1268,4 +1268,29 @@ export const MIGRATIONS: { id: string; sql: string[] }[] = [
       `CREATE INDEX call_sessions_enquiry_idx ON call_sessions (enquiry_id, started_at)`,
     ],
   },
+  {
+    id: '059_viewing_requests',
+    sql: [
+      // The Viewing agent: a buyer's invitation to pick a viewing time, what they chose, and staff's confirmation.
+      `CREATE TABLE viewing_requests (
+        id TEXT PRIMARY KEY,
+        enquiry_id TEXT NOT NULL REFERENCES enquiries(id) ON DELETE CASCADE,
+        property_id TEXT NOT NULL,
+        token TEXT NOT NULL,
+        status TEXT NOT NULL,
+        starts_at TEXT,
+        answers TEXT,
+        phone TEXT,
+        note TEXT,
+        appointment_id TEXT,
+        invited_at TEXT NOT NULL,
+        requested_at TEXT,
+        decided_at TEXT,
+        decided_by TEXT
+      )`,
+      `CREATE UNIQUE INDEX viewing_requests_token_idx ON viewing_requests (token)`,
+      `CREATE INDEX viewing_requests_enquiry_idx ON viewing_requests (enquiry_id)`,
+      `CREATE INDEX viewing_requests_status_idx ON viewing_requests (status, requested_at)`,
+    ],
+  },
 ]

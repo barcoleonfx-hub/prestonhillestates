@@ -1,13 +1,15 @@
 import 'server-only'
-import { and, eq, gte, isNotNull, isNull, lte } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm'
 import { db, ready } from '@/db/client'
-import { admins, appointments, contacts, enquiries } from '@/db/schema'
+import { admins, appointments, contacts, enquiries, properties } from '@/db/schema'
 import { holdForApproval } from './agent-queue'
 import { logAction } from './agents'
 import { leadHistory } from './lead-history'
 import { recordOutgoing } from './enquiry-thread'
 import { enquirySide } from './enquiry-labels'
 import { bookingEmail } from './followup-rules'
+import { fullAddress } from './appointments'
+import { viewingBookingEmail } from './viewing-rules'
 import { followupSettings } from './followups'
 import { mailboxStatus, sendFromMailbox } from './mailbox'
 import { knownBase, oneClickUrl, unsubscribeUrl } from './property-email-data'
@@ -17,8 +19,9 @@ import { mailPaused, noteMailError } from './mail-health'
 import { now } from './util'
 import { quietReason } from './whatsapp'
 
-// The Valuation agent's emails about a booked valuation: a confirmation soon after it's booked, and a reminder the
-// day before. Sense-checked like every agent email; one try each (marked before it goes, so never sent twice).
+// The emails about a booked visit: a confirmation soon after it's booked, and a reminder the day before. For
+// valuations (the Valuation agent) and for sales viewings (the Viewing agent; lettings viewings aren't included yet).
+// Sense-checked like every agent email; one try each (marked before it goes, so never sent twice).
 
 const HOUR = 3600e3
 
@@ -31,8 +34,8 @@ export async function runBookedEmails(at = new Date()): Promise<{ sent: number }
   const t = at.getTime()
   const iso = (ms: number) => new Date(ms).toISOString()
   const [toConfirm, toRemind] = await Promise.all([
-    db.select().from(appointments).where(and(eq(appointments.kind, 'valuation'), eq(appointments.status, 'scheduled'), isNotNull(appointments.enquiryId), isNull(appointments.clientConfirmedAt), gte(appointments.startsAt, iso(t + 2 * HOUR)), gte(appointments.createdAt, iso(t - 2 * 24 * HOUR)))).limit(10),
-    db.select().from(appointments).where(and(eq(appointments.kind, 'valuation'), eq(appointments.status, 'scheduled'), isNotNull(appointments.enquiryId), isNull(appointments.clientRemindedAt), gte(appointments.startsAt, iso(t + 12 * HOUR)), lte(appointments.startsAt, iso(t + 36 * HOUR)), lte(appointments.createdAt, iso(t - 20 * HOUR)))).limit(10),
+    db.select().from(appointments).where(and(inArray(appointments.kind, ['valuation', 'viewing']), eq(appointments.status, 'scheduled'), isNotNull(appointments.enquiryId), isNull(appointments.clientConfirmedAt), gte(appointments.startsAt, iso(t + 2 * HOUR)), gte(appointments.createdAt, iso(t - 2 * 24 * HOUR)))).limit(10),
+    db.select().from(appointments).where(and(inArray(appointments.kind, ['valuation', 'viewing']), eq(appointments.status, 'scheduled'), isNotNull(appointments.enquiryId), isNull(appointments.clientRemindedAt), gte(appointments.startsAt, iso(t + 12 * HOUR)), lte(appointments.startsAt, iso(t + 36 * HOUR)), lte(appointments.createdAt, iso(t - 20 * HOUR)))).limit(10),
   ])
   let sent = 0
   for (const [kind, list] of [['confirm', toConfirm], ['reminder', toRemind]] as const) {
@@ -61,25 +64,33 @@ async function sendOne(kind: 'confirm' | 'reminder', a: typeof appointments.$inf
   const since = kind === 'confirm' ? a.createdAt : new Date(Date.now() - 24 * HOUR).toISOString()
   const done = touches.filter((t) => t.by === 'staff' && (t.channel === 'email' || t.channel === 'whatsapp') && t.at >= since).pop()
   if (done) {
-    await logAction({ agent: 'valuation', enquiryId: e.id, kind: 'email', status: 'skipped', title: `No ${kind === 'confirm' ? 'booking confirmation' : 'day-before reminder'} to ${e.name}: already done`, detail: `${done.who ?? 'The office'} was in touch by ${done.channel} on ${new Date(done.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' })}, so the agent didn’t send another.` })
+    await logAction({ agent: a.kind === 'viewing' ? 'viewing' : 'valuation', enquiryId: e.id, kind: 'email', status: 'skipped', title: `No ${kind === 'confirm' ? 'booking confirmation' : 'day-before reminder'} to ${e.name}: already done`, detail: `${done.who ?? 'The office'} was in touch by ${done.channel} on ${new Date(done.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' })}, so the agent didn’t send another.` })
     return false
   }
   const staff = await db.query.admins.findFirst({ where: eq(admins.id, a.staffId) })
   const base = await knownBase()
   const when = fmtWhen(a.startsAt)
   const first = (e.name.trim().split(/\s+/)[0] ?? '').replace(/^(mr|mrs|ms|miss|dr)\.?$/i, '')
-  const letting = enquirySide(e, null, c?.roles) === 'lettings'
-  const m = bookingEmail(kind, { first, when, address: a.address, staff: staff?.name ?? '', letting, me: staff?.name ?? '', unsubscribeUrl: c ? unsubscribeUrl(base, c.id) : null })
+  const p = a.propertyId ? await db.query.properties.findFirst({ where: eq(properties.id, a.propertyId) }) : null
+  const viewing = a.kind === 'viewing'
+  const letting = enquirySide(e, p?.channel ?? null, c?.roles) === 'lettings'
+  // Sales viewings only, at a known address (the full one: they're coming).
+  const address = viewing ? fullAddress(p ?? null, a.address) : a.address
+  if (viewing && (letting || !address)) return false
+  const m = viewing
+    ? viewingBookingEmail(kind, { first, when, address: address!, staff: staff?.name ?? '', me: staff?.name ?? '', unsubscribeUrl: c ? unsubscribeUrl(base, c.id) : null })
+    : bookingEmail(kind, { first, when, address: a.address, staff: staff?.name ?? '', letting, me: staff?.name ?? '', unsubscribeUrl: c ? unsubscribeUrl(base, c.id) : null })
+  const agent = viewing ? 'viewing' as const : 'valuation' as const
   const headers: Record<string, string> = c ? { 'List-Unsubscribe': `<${oneClickUrl(base, c.id)}>, <mailto:${mailbox}?subject=Unsubscribe>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}
-  const purpose = `${kind === 'confirm' ? 'Confirming' : 'Reminding them of'} the valuation visit booked for ${when}${a.address ? ` at ${a.address}` : ''}, with ${staff?.name ?? 'our team'}`
-  const sc = await senseCheck({ agent: 'valuation', enquiryId: e.id, channel: 'email', to, subject: m.subject, text: m.text, purpose, template: true, chase: false })
+  const purpose = `${kind === 'confirm' ? 'Confirming' : 'Reminding them of'} the ${viewing ? 'viewing' : 'valuation visit'} booked for ${when}${address ? ` at ${address}` : ''}, with ${staff?.name ?? 'our team'}`
+  const sc = await senseCheck({ agent, enquiryId: e.id, channel: 'email', to, subject: m.subject, text: m.text, purpose, template: true, chase: false, ...(viewing ? { listing: { prices: p?.price ? [p.price] : [], postcode: p?.postcode ?? null } } : {}) })
   const label = kind === 'confirm' ? 'booking confirmation' : 'day-before reminder'
   if (sc.verdict === 'block') {
-    await logAction({ agent: 'valuation', enquiryId: e.id, kind: 'email', status: 'blocked', title: `Didn’t send the ${label} to ${e.name}`, detail: `Blocked: ${sc.summary}.`, checks: sc.checks })
+    await logAction({ agent, enquiryId: e.id, kind: 'email', status: 'blocked', title: `Didn’t send the ${label} to ${e.name}`, detail: `Blocked: ${sc.summary}.`, checks: sc.checks })
     return false
   }
   if (sc.verdict === 'hold') {
-    await holdForApproval({ agent: 'valuation', enquiryId: e.id, title: `${label[0].toUpperCase()}${label.slice(1)} to ${e.name}`, summary: sc.summary, checks: sc.checks, payload: { channel: 'email', to, subject: m.subject, text: m.text, html: m.html, headers, purpose, template: true, chase: false } })
+    await holdForApproval({ agent, enquiryId: e.id, title: `${label[0].toUpperCase()}${label.slice(1)} to ${e.name}`, summary: sc.summary, checks: sc.checks, payload: { channel: 'email', to, subject: m.subject, text: m.text, html: m.html, headers, purpose, template: true, chase: false } })
     return false
   }
   const res = await sendFromMailbox({ to: [to], subject: m.subject, text: m.text, html: m.html, by: null, headers })
@@ -89,10 +100,10 @@ async function sendOne(kind: 'confirm' | 'reminder', a: typeof appointments.$inf
       await db.update(appointments).set(kind === 'confirm' ? { clientConfirmedAt: null } : { clientRemindedAt: null }).where(eq(appointments.id, a.id))
       return false
     }
-    await logAction({ agent: 'valuation', enquiryId: e.id, kind: 'email', status: 'blocked', title: `The ${label} to ${e.name} couldn’t be sent`, detail: res.error.slice(0, 300) })
+    await logAction({ agent, enquiryId: e.id, kind: 'email', status: 'blocked', title: `The ${label} to ${e.name} couldn’t be sent`, detail: res.error.slice(0, 300) })
     return false
   }
   await recordOutgoing(e.id, { messageId: res.messageId, subject: m.subject, body: m.text, by: null, via: 'followup' })
-  await logAction({ agent: 'valuation', enquiryId: e.id, kind: 'email', status: 'done', title: `Sent the ${label} to ${e.name}`, detail: `${when}: ${sc.summary}.`, checks: sc.checks })
+  await logAction({ agent, enquiryId: e.id, kind: 'email', status: 'done', title: `Sent the ${label} to ${e.name}`, detail: `${when}: ${sc.summary}.`, checks: sc.checks })
   return true
 }

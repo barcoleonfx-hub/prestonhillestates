@@ -10,6 +10,9 @@ import { quietEnds, quietReason } from '@/lib/whatsapp'
 import { waFor } from '@/lib/whatsapp-data'
 import { followupAction, setFollowupsOn } from '../../lead-actions'
 import { WhatsAppButton } from '../WhatsAppButton'
+import { ViewingRequestCard } from '../ViewingRequestCard'
+import { pendingViewings } from '@/lib/viewing-agent'
+import { activeStaff } from '@/lib/appointments'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Follow-ups' }
@@ -23,7 +26,7 @@ function age(iso: string) {
 
 export default async function FollowupsPage() {
   const me = await requireAdmin()
-  const [cfg, board, base] = await Promise.all([followupSettings(), followupBoard(), knownBase()])
+  const [cfg, board, base, viewReqs, staff] = await Promise.all([followupSettings(), followupBoard(), knownBase(), pendingViewings().catch(() => []), activeStaff()])
   const quiet = quietReason()
   const isAdmin = me.role === 'admin'
   const act = (id: string, what: string, label: string, cls = 'btn btn-ghost btn-sm') => (
@@ -80,6 +83,14 @@ export default async function FollowupsPage() {
           </form>
         ) : <p className="card-sub">An admin can switch this {cfg.on ? 'off' : 'on'}.</p>}
       </section>
+
+      {viewReqs.length ? (
+        <section className="fu-viewings" id="viewings">
+          <h2>Viewing requests to confirm <span>{viewReqs.length}</span></h2>
+          <p className="card-sub">Buyers who chose a time from the Viewing agent’s email. Check with the owner, then confirm, or ask them for another time.</p>
+          {viewReqs.map((v) => <ViewingRequestCard key={v.id} v={v} compact staff={staff.map((x) => ({ id: x.id, name: x.name }))} defaultStaff={me.id} />)}
+        </section>
+      ) : null}
 
       <section className="card fu-list">
         <div className="fu-head"><h2>Waiting for a first reply <span>{waitRows.length}</span></h2><p>New leads nobody has contacted yet, oldest first. The quicker the reply, the likelier they are to book.</p></div>

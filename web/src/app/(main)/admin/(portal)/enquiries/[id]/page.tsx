@@ -27,6 +27,8 @@ import { landRegistryEstimate, rentCheck } from '@/lib/valuation-check-data'
 import { shareStats } from '@/lib/booklet-share'
 import { callScriptFor } from '@/lib/call-script'
 import { CallScript } from './CallScript'
+import { pendingViewings } from '@/lib/viewing-agent'
+import { ViewingRequestCard } from '../../ViewingRequestCard'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Enquiry' }
@@ -47,7 +49,7 @@ export default async function EnquiryPage({ params, searchParams }: { params: Pr
   const w = await enquiryWorkspace(id, me)
   if (!w) notFound()
   const { e, p, contact, sorted, valuation, kind, ctx, lines, listings, suggested } = w
-  const [trail, thread, timeline, staff, opened, cs] = await Promise.all([trailFor([e]).then((t) => t[e.id] ?? []), conversation(e.id), leadTimeline(e.id), activeStaff(), shareStats(e.id).catch(() => null), callScriptFor(e.id, me).catch((x) => { console.error('call script', x); return null })])
+  const [trail, thread, timeline, staff, opened, cs, viewReqs] = await Promise.all([trailFor([e]).then((t) => t[e.id] ?? []), conversation(e.id), leadTimeline(e.id), activeStaff(), shareStats(e.id).catch(() => null), callScriptFor(e.id, me).catch((x) => { console.error('call script', x); return null }), pendingViewings(e.id).catch(() => [])])
   // The valuation check: our estimate, the portal searches, comparables and the figure.
   const rent = kind === 'lettings-valuation'
   const home = homeFrom(e.message)
@@ -111,6 +113,8 @@ export default async function EnquiryPage({ params, searchParams }: { params: Pr
           <Link className="btn btn-gold btn-sm" href={`/admin/booklet/${e.id}`}>Update the report</Link>
         </p>
       ) : null}
+
+      {viewReqs.map((v) => <ViewingRequestCard key={v.id} v={v} staff={staff.map((x) => ({ id: x.id, name: x.name }))} defaultStaff={e.ownerId && staff.some((x) => x.id === e.ownerId) ? e.ownerId : me.id} />)}
 
       {!dnc && cs ? <CallScript key={cs.open?.startedAt ?? 'new'} enquiryId={e.id} script={cs.script} slots={cs.facts.slots} open={cs.open} earlier={cs.earlier} startOpen={sp.script === '1'} wa={{ e164: wa.e164, blocked: wa.blocked ?? null }} first={cs.facts.first} kind={cs.facts.kind} /> : null}
 

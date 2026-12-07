@@ -16,6 +16,7 @@ import { runFollowups } from '@/lib/followups'
 import { runDirector } from '@/lib/director'
 import { runBookedEmails } from '@/lib/booked-emails'
 import { runThankYous } from '@/lib/instant-thanks'
+import { runViewingInvites } from '@/lib/viewing-agent'
 import { runBriefings } from '@/lib/staff-briefing'
 import { runNightShift } from '@/lib/night-shift'
 import { repairFalseOpens } from '@/lib/booklet-share'
@@ -56,6 +57,7 @@ export async function GET(req: Request) {
     await markDormant().catch((e) => console.error('marking dormant leads failed', e))
     // New valuation requests: a thank-you within minutes, while the OnTheMarket guide is done (sense-checked).
     await runThankYous().catch((e) => console.error('thank-you emails failed', e))
+    await runViewingInvites().catch((e) => console.error('viewing invitations failed', e))
     await runFollowups().catch((e) => console.error('follow-ups failed', e))
     // Booked valuations: a confirmation to the client, and a reminder the day before (sense-checked).
     await runBookedEmails().catch((e) => console.error('booking emails failed', e))

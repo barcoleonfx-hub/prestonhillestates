@@ -1391,3 +1391,26 @@ kbd { font: 600 0.68rem/1 var(--sans, inherit); padding: 3px 6px; border-radius:
 .cmp-addmail-err { margin: 0; color: var(--danger); font-size: 0.84rem; }
 .cmp-addmail-ok { margin: 0; color: var(--ok); font-size: 0.84rem; }
 @media (max-width: 560px) { .cmp-addmail-row { grid-template-columns: 1fr; } }
+
+/* Viewing requests (the Viewing agent) */
+.vr { border-left: 4px solid var(--gold); margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px; }
+.vr-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.vr-head h2 { margin: 0; font-size: 1.05rem; }
+.vr-head h2 a { color: inherit; }
+.vr-when, .vr-said, .vr-flag, .vr-hint, .vr-ok, .vr-err { margin: 0; }
+.vr-said { color: var(--ink-soft); font-size: 0.9rem; }
+.vr-flag { color: var(--gold-deep); font-weight: 600; font-size: 0.88rem; }
+.vr-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vr-who { display: inline-flex; gap: 8px; align-items: center; font-size: 0.86rem; color: var(--ink-soft); }
+.vr-who .select { width: auto; min-width: 150px; height: 36px; padding: 0 32px 0 10px; }
+.vr-hint { font-size: 0.8rem; color: var(--faint); }
+.vr-other { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.vr-other .textarea { width: 100%; }
+.vr-ok { color: var(--ok); font-size: 0.9rem; }
+.vr-err { color: var(--danger); font-size: 0.86rem; }
+.vr-compact { margin-bottom: 10px; }
+
+.fu-viewings { margin-bottom: 18px; }
+.fu-viewings h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.fu-viewings h2 span { background: var(--gold); color: #241B07; font-size: 0.74rem; border-radius: 999px; padding: 2px 9px; }
+.fu-viewings .card-sub { margin: 0 0 10px; }
