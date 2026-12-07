@@ -1,8 +1,8 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import type { CheckResult, EditableField, FixResult } from '@/lib/email-check'
-import { aiCheck, aiFix } from '../ai-actions'
+import { useEffect, useRef, useState } from 'react'
+import type { EditableField, ReviewResult } from '@/lib/email-check'
+import { aiReview } from '../ai-actions'
 
 type Ctx = { propertyId?: string | null; enquiryId?: string | null; contactId?: string | null }
 type Email = { subject: string; preheader?: string; html: string }
@@ -21,101 +21,121 @@ function readable(html: string): { text: string; links: string[] } {
     .replace(/<[^>]+>/g, '')
   const el = document.createElement('textarea')
   el.innerHTML = stripped
-  const text = el.value.split('\n').map((l) => l.replace(/[ \t ]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  const text = el.value.split('\n').map((l) => l.replace(/[ \t ]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
   return { text, links }
 }
 const hashOf = (e: Email) => { const s = `${e.subject}\u0001${e.preheader ?? ''}\u0001${e.html}`; let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h) }
+const typing = () => { const a = document.activeElement as HTMLElement | null; return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes((a as HTMLInputElement).type)) || a.isContentEditable) }
+
+/** At most this many checks start on their own per email (a prefilled template, or one picked from a list). */
+const AUTO_MAX = 3
 
 /**
- * The check before an email goes: a careful AI read of the whole finished email (subject, preview line and every
- * section) against the facts we hold. Pressing Send checks first; if something should be fixed it's shown and the
- * email waits. "Fix these for me" makes the changes in the parts staff can edit (and says what has to be changed
- * elsewhere); pressing Send then checks the new version. Pressing Send again on an unchanged email sends it as it is.
+ * The check before an email goes, in one AI read that also makes the corrections:
+ * - A prefilled email is checked (and corrected) by itself in the background, so it's ready before Send.
+ * - Send on an email that's already been checked sends it straight away (no second check).
+ * - Send on an email changed since: one quick check, corrections made, and it waits for you to look. The next Send
+ *   sends it, without checking again.
  */
 export function useEmailCheck(ctx: Ctx, what: string, edit?: Editable) {
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<CheckResult | { error: string } | null>(null)
-  const [fixing, setFixing] = useState(false)
-  const [fixed, setFixed] = useState<(FixResult & { before: Record<string, string> }) | { error: string } | null>(null)
-  const checkedFor = useRef('')
-  const lastEmail = useRef<Email | null>(null)
+  const [result, setResult] = useState<(ReviewResult & { before: Record<string, string> }) | { error: string } | null>(null)
+  const checked = useRef('') // the version that's been checked (and corrected): Send sends it as it is
+  const latest = useRef<Email | null>(null)
+  const accept = useRef(false) // corrections were just put in: the version they make counts as checked
+  const reviewedOnSend = useRef(false) // Send already checked once: the next Send sends
+  const autoRuns = useRef(0)
+  const inFlight = useRef<Promise<boolean> | null>(null)
+  const editRef = useRef(edit)
+  editRef.current = edit
+  const [, setTick] = useState(0)
 
-  async function run(email: Email) {
-    setBusy(true); setResult(null); setFixed(null)
-    const { text, links } = readable(email.html)
-    const r = await aiCheck({ what, subject: email.subject, preheader: email.preheader ?? '', text, links, propertyId: ctx.propertyId ?? null, enquiryId: ctx.enquiryId ?? null, contactId: ctx.contactId ?? null })
-      .catch(() => ({ error: 'The check couldn’t be reached.' }))
-    setBusy(false); setResult(r)
-    checkedFor.current = hashOf(email)
-    lastEmail.current = email
-    return r
+  async function review(email: Email): Promise<boolean> {
+    if (inFlight.current) return inFlight.current
+    const go = (async () => {
+      setBusy(true)
+      const { text, links } = readable(email.html)
+      const fields = (editRef.current?.fields ?? []).filter((f) => f.key)
+      const r = await aiReview({ what, subject: email.subject, preheader: email.preheader ?? '', text, links, fields, propertyId: ctx.propertyId ?? null, enquiryId: ctx.enquiryId ?? null, contactId: ctx.contactId ?? null })
+        .catch(() => ({ error: 'The check couldn’t be reached.' }))
+      setBusy(false)
+      checked.current = hashOf(email)
+      if ('error' in r) { setResult(r); return false }
+      const before = Object.fromEntries(fields.filter((f) => r.changes.some((c) => c.key === f.key)).map((f) => [f.key, f.value]))
+      if (r.changes.length && editRef.current) { accept.current = true; editRef.current.apply(Object.fromEntries(r.changes.map((c) => [c.key, c.value]))) }
+      setResult({ ...r, before })
+      return r.ready && !r.changes.length
+    })()
+    inFlight.current = go
+    try { return await go } finally { inFlight.current = null }
   }
+
+  // After each change: corrections just made count as checked; otherwise, once the email has settled (and nobody's
+  // typing in it), a prefilled email is checked in the background, a few times at most.
+  useEffect(() => {
+    const email = latest.current
+    if (!email) return
+    const h = hashOf(email)
+    if (accept.current) { accept.current = false; checked.current = h; return }
+    if (h === checked.current || inFlight.current || autoRuns.current >= AUTO_MAX || !editRef.current) return
+    const t = setTimeout(() => {
+      const now = latest.current
+      if (!now || hashOf(now) !== h || h === checked.current || inFlight.current) return
+      if (typing()) { setTick((x) => x + 1); return } // a fresh render looks again in a moment, once they've finished
+      autoRuns.current++
+      void review(now)
+    }, 2500)
+    return () => clearTimeout(t)
+  })
+
   /** Before sending: true to go ahead. */
   async function ensure(email: Email): Promise<boolean> {
-    if (checkedFor.current === hashOf(email)) return true // checked already, and staff have seen what it said
-    const r = await run(email)
-    return !('error' in r) && r.ready
+    // A background check is finishing: use it (if it corrected anything, they look first; the next Send sends).
+    if (inFlight.current) { const ok = await inFlight.current; reviewedOnSend.current = true; return ok }
+    const h = hashOf(email)
+    if (h === checked.current || reviewedOnSend.current) return true // checked, or already checked once on Send
+    reviewedOnSend.current = true
+    return review(email)
   }
-  async function fix() {
-    if (!edit || !result || 'error' in result || !lastEmail.current) return
-    setFixing(true); setFixed(null)
-    const email = lastEmail.current
-    const fields = edit.fields.filter((f) => f.key)
-    const r = await aiFix({ what, issues: result.issues, fields, subject: email.subject, text: readable(email.html).text, propertyId: ctx.propertyId ?? null, enquiryId: ctx.enquiryId ?? null, contactId: ctx.contactId ?? null })
-      .catch(() => ({ error: 'The fixes couldn’t be reached.' }))
-    setFixing(false)
-    if ('error' in r) { setFixed(r); return }
-    const before = Object.fromEntries(fields.filter((f) => r.changes.some((c) => c.key === f.key)).map((f) => [f.key, f.value]))
-    if (r.changes.length) edit.apply(Object.fromEntries(r.changes.map((c) => [c.key, c.value])))
-    setFixed({ ...r, before })
-  }
+
   function undo() {
-    if (!edit || !fixed || 'error' in fixed) return
-    edit.apply(fixed.before)
-    setFixed(null)
+    if (!editRef.current || !result || 'error' in result) return
+    accept.current = true
+    editRef.current.apply(result.before)
+    setResult({ ...result, changes: [], done: [], before: {} })
   }
-  const issues = (r: CheckResult) => r.issues.length ? (
-    <ul className="ec-list">
-      {r.issues.map((x, i) => (
-        <li key={i}><span className={`ec-tag ${x.severity}`}>{x.severity === 'fix' ? 'Fix' : 'Consider'}</span> <b>{x.where}:</b> {x.problem} <span className="ec-fix">→ {x.suggestion}</span></li>
-      ))}
-    </ul>
-  ) : null
-  const panel = (email: Email) => (
-    <div className="ec">
-      {busy ? <p className="ec-busy">Checking the whole email before it goes… (about 15 seconds)</p>
-        : fixing ? <p className="ec-busy">Making the changes… (about 20 seconds)</p>
-          : fixed && !('error' in fixed) ? (
-            <div className="ec-box fixed">
-              <p className="ec-sum"><b>{fixed.changes.length ? '✓ Changes made.' : 'Nothing could be changed in the wording.'}</b> {fixed.changes.length ? 'Have a look at the preview. Press Send and it checks the new version once more first.' : ''}</p>
-              {fixed.done.length ? <ul className="ec-list done">{fixed.done.map((d, i) => <li key={i}><span className="ec-tag ok">Done</span> {d}</li>)}</ul> : null}
-              {fixed.left.length ? (
+
+  const panel = (email: Email) => {
+    latest.current = email
+    const r = result
+    return (
+      <div className="ec">
+        {busy ? <p className="ec-busy">Checking the email and correcting anything that needs it… (about 15 seconds)</p>
+          : !r ? (
+            <button type="button" className="ec-run" onClick={() => { autoRuns.current = AUTO_MAX; void review(email) }}>✓ Check this email</button>
+          ) : 'error' in r ? (
+            <p className="ec-err">{r.error} Press Send to send it without the check.</p>
+          ) : (
+            <div className={`ec-box${r.ready && !r.changes.length ? ' ok' : r.changes.length ? ' fixed' : ''}`}>
+              <p className="ec-sum">
+                <b>{r.changes.length ? '✓ Checked and corrected.' : r.ready ? '✓ Checked:' : 'Before it goes:'}</b>{' '}
+                {r.changes.length ? 'Have a look at the preview, then press Send. It won’t check again.' : r.summary}
+              </p>
+              {r.done.length ? <ul className="ec-list done">{r.done.map((d, i) => <li key={i}><span className="ec-tag ok">Done</span> {d}</li>)}</ul> : null}
+              {r.left.length ? (
                 <>
-                  <p className="ec-sub">Still to do yourself (these come from the listing or how the email is built, not its wording):</p>
-                  <ul className="ec-list">{fixed.left.map((x, i) => <li key={i}><span className="ec-tag consider">To do</span> <b>{x.where}:</b> {x.todo}</li>)}</ul>
+                  <p className="ec-sub">To do yourself (these come from the listing or how the email is built, not its wording):</p>
+                  <ul className="ec-list">{r.left.map((x, i) => <li key={i}><span className="ec-tag consider">To do</span> <b>{x.where}:</b> {x.todo}</li>)}</ul>
                 </>
               ) : null}
-              <p className="ec-actions">
-                {fixed.changes.length ? <button type="button" className="ec-run" onClick={undo}>↶ Undo the changes</button> : null}
-                <button type="button" className="ec-run" onClick={() => run(email)}>✓ Check it again</button>
-              </p>
+              {!r.changes.length && !r.left.length && r.issues.length ? (
+                <ul className="ec-list">{r.issues.map((x, i) => <li key={i}><span className={`ec-tag ${x.severity}`}>{x.severity === 'fix' ? 'Fix' : 'Consider'}</span> <b>{x.where}:</b> {x.problem} <span className="ec-fix">→ {x.suggestion}</span></li>)}</ul>
+              ) : null}
+              {r.changes.length ? <p className="ec-actions"><button type="button" className="ec-run" onClick={undo}>↶ Undo the corrections</button></p> : null}
             </div>
-          ) : result ? (
-            'error' in result ? <p className="ec-err">{result.error} Press Send again to send it without the check.</p> : (
-              <div className={`ec-box${result.ready ? ' ok' : ''}`}>
-                <p className="ec-sum"><b>{result.ready ? '✓ Checked:' : 'Before it goes:'}</b> {result.summary}</p>
-                {issues(result)}
-                {fixed && 'error' in fixed ? <p className="ec-err">{fixed.error}</p> : null}
-                {result.issues.length && edit ? (
-                  <p className="ec-actions"><button type="button" className="btn btn-primary btn-sm" onClick={fix}>✦ Fix these for me</button></p>
-                ) : null}
-                {!result.ready ? <p className="ec-hint">{edit ? 'Let the AI make the changes, or fix them yourself and press Send (it checks again). ' : 'Fix these and press Send (it checks again). '}Pressing Send again without changes sends it as it is.</p> : null}
-              </div>
-            )
-          ) : (
-            <button type="button" className="ec-run" onClick={() => run(email)}>✓ Check this email</button>
           )}
-    </div>
-  )
-  return { ensure, busy: busy || fixing, panel }
+      </div>
+    )
+  }
+  return { ensure, busy, panel }
 }
