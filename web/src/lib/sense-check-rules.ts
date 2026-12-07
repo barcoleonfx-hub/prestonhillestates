@@ -23,6 +23,8 @@ export type DraftFacts = {
   reportFinal: boolean
   /** Our own website's host(s). */
   ourHosts: string[]
+  /** For a message about one of our listings (a buyer's enquiry): its price(s) and postcode are the ones it may quote. */
+  listing?: { prices: number[]; postcode: string | null }
 }
 
 /** Sites a message may link to besides our own. */
@@ -68,7 +70,10 @@ export function contentChecks(d: { subject: string; text: string; channel: 'emai
   checks.push({ name: 'Greets them by their own name', ok: nameOk, note: greeted && !nameOk ? `says “${greeted}”${f.first ? `, they’re ${f.first}` : ''}` : undefined })
 
   const prices = pricesIn(all).filter((p) => p >= 50) // "£5 coffee" talk aside, a price is a price
-  if (prices.length && !f.reportFinal) {
+  if (f.listing) {
+    const wrong = prices.filter((p) => !f.listing!.prices.some((g) => Math.abs(g - p) <= Math.max(1, g * 0.005)))
+    checks.push({ name: 'Prices match the listing', ok: !wrong.length, level: 'block', note: wrong.length ? wrong.map((p) => `£${p.toLocaleString('en-GB')}`).join(', ') : undefined })
+  } else if (prices.length && !f.reportFinal) {
     checks.push({ name: 'No valuation figure without the finalised OnTheMarket guide', ok: false, level: 'block', note: prices.map((p) => `£${p.toLocaleString('en-GB')}`).join(', ') })
   } else {
     const wrong = prices.filter((p) => !f.prices.some((g) => Math.abs(g - p) <= Math.max(1, g * 0.005)))
@@ -83,8 +88,13 @@ export function contentChecks(d: { subject: string; text: string; channel: 'emai
   checks.push({ name: 'Links only to our site or trusted ones', ok: !odd.length, note: odd.length ? odd.slice(0, 3).join(' ') : undefined })
 
   const pcs = [...all.matchAll(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/g)].map((m) => `${m[1]} ${m[2]}`)
-  const otherPc = f.postcode ? pcs.filter((p) => p !== f.postcode && p !== 'HA3 0PS') : [] // 271 Preston Road is ours
-  checks.push({ name: 'About their own home', ok: !otherPc.length, note: otherPc.length ? `mentions ${otherPc.join(', ')}, theirs is ${f.postcode}` : undefined })
+  if (f.listing) {
+    const otherPc = pcs.filter((p) => p !== f.listing!.postcode && p !== 'HA3 0PS') // 271 Preston Road is ours
+    checks.push({ name: 'About the home they asked about', ok: !otherPc.length, note: otherPc.length ? `mentions ${otherPc.join(', ')}, the home is ${f.listing.postcode ?? 'not known'}` : undefined })
+  } else {
+    const otherPc = f.postcode ? pcs.filter((p) => p !== f.postcode && p !== 'HA3 0PS') : [] // 271 Preston Road is ours
+    checks.push({ name: 'About their own home', ok: !otherPc.length, note: otherPc.length ? `mentions ${otherPc.join(', ')}, theirs is ${f.postcode}` : undefined })
+  }
 
   const len = d.text.trim().length
   const longest = d.channel === 'email' ? 5000 : 1000

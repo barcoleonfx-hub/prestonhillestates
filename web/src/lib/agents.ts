@@ -16,7 +16,7 @@ const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 // in today's batch, ready to print and post the same day. Everything it does is sense-checked and logged.
 
 export type Check = { name: string; ok: boolean; note?: string }
-export type AgentName = 'valuation' | 'followup' | 'outreach' | 'marketing' | 'director'
+export type AgentName = 'valuation' | 'viewing' | 'followup' | 'outreach' | 'marketing' | 'director'
 
 export async function logAction(a: { agent: AgentName; enquiryId?: string | null; kind: string; status: 'done' | 'held' | 'blocked' | 'prompted' | 'skipped'; title: string; detail?: string; checks?: Check[]; by?: string | null }): Promise<string> {
   const id = uid()

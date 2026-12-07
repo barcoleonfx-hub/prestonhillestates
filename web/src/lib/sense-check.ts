@@ -36,6 +36,8 @@ export type Draft = {
   template: boolean
   /** A nudge to book a valuation: never once one is booked. */
   chase?: boolean
+  /** About one of our listings (a buyer's enquiry): the prices and postcode it may quote. */
+  listing?: { prices: number[]; postcode: string | null }
 }
 export type SenseResult = { verdict: Verdict; checks: Check[]; summary: string }
 
@@ -135,7 +137,7 @@ export async function ruleChecks(d: Draft): Promise<{ checks: Check[]; guide: st
   ])
   const isFinal = state.state === 'final' && !state.stale && final
   const prices = isFinal && guideRow ? [guideRow.asking, guideRow.low, guideRow.high].filter((n): n is number => !!n) : []
-  const content = contentChecks({ subject: d.subject, text: d.text, channel: d.channel }, { first: person.first, postcode: person.postcode, prices, reportFinal: isFinal, ourHosts: [new URL(base).hostname] })
+  const content = contentChecks({ subject: d.subject, text: d.text, channel: d.channel }, { first: person.first, postcode: person.postcode, prices, reportFinal: isFinal, ourHosts: [new URL(base).hostname], listing: d.listing })
   const fmt = (n: number | null) => (n ? `£${n.toLocaleString('en-GB')}` : null)
   const guide = isFinal && guideRow ? [`guide price ${fmt(guideRow.asking)}${guideRow.priceFor === 'lettings' ? ' a month' : ''}`, guideRow.low && guideRow.high ? `range ${fmt(guideRow.low)} to ${fmt(guideRow.high)}` : null].filter(Boolean).join(', ') : null
   return { checks: [...person.checks, ...content], guide }

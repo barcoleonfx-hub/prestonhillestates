@@ -866,3 +866,24 @@ export const callSessions = sqliteTable('call_sessions', {
   updatedAt: text('updated_at').notNull(),
   finishedAt: text('finished_at'),
 }, (t) => [index('call_sessions_enquiry_idx').on(t.enquiryId, t.startedAt)])
+
+/** The Viewing agent (lib/viewing-agent): a buyer invited to pick a viewing time, what they chose, and staff's answer. */
+export const viewingRequests = sqliteTable('viewing_requests', {
+  id: text('id').primaryKey(),
+  enquiryId: text('enquiry_id').notNull().references(() => enquiries.id, { onDelete: 'cascade' }),
+  propertyId: text('property_id').notNull(),
+  /** The private link's key (/viewing/<token>). */
+  token: text('token').notNull(),
+  /** invited (emailed the link) | requested (they picked a time) | confirmed | declined (another time suggested or closed) */
+  status: text('status').notNull(),
+  startsAt: text('starts_at'),
+  /** Their position: JSON { position, buying, aip }. */
+  answers: text('answers'),
+  phone: text('phone'),
+  note: text('note'),
+  appointmentId: text('appointment_id'),
+  invitedAt: text('invited_at').notNull(),
+  requestedAt: text('requested_at'),
+  decidedAt: text('decided_at'),
+  decidedBy: text('decided_by'),
+}, (t) => [index('viewing_requests_enquiry_idx').on(t.enquiryId), index('viewing_requests_status_idx').on(t.status, t.requestedAt)])
