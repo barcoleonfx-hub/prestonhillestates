@@ -28,6 +28,7 @@ import { shareStats } from '@/lib/booklet-share'
 import { callScriptFor } from '@/lib/call-script'
 import { CallScript } from './CallScript'
 import { pendingViewings } from '@/lib/viewing-agent'
+import { agentLog } from '@/lib/agents'
 import { ViewingRequestCard } from '../../ViewingRequestCard'
 
 export const dynamic = 'force-dynamic'
@@ -49,7 +50,7 @@ export default async function EnquiryPage({ params, searchParams }: { params: Pr
   const w = await enquiryWorkspace(id, me)
   if (!w) notFound()
   const { e, p, contact, sorted, valuation, kind, ctx, lines, listings, suggested } = w
-  const [trail, thread, timeline, staff, opened, cs, viewReqs] = await Promise.all([trailFor([e]).then((t) => t[e.id] ?? []), conversation(e.id), leadTimeline(e.id), activeStaff(), shareStats(e.id).catch(() => null), callScriptFor(e.id, me).catch((x) => { console.error('call script', x); return null }), pendingViewings(e.id).catch(() => [])])
+  const [trail, thread, timeline, staff, opened, cs, viewReqs, agentDid] = await Promise.all([trailFor([e]).then((t) => t[e.id] ?? []), conversation(e.id), leadTimeline(e.id), activeStaff(), shareStats(e.id).catch(() => null), callScriptFor(e.id, me).catch((x) => { console.error('call script', x); return null }), pendingViewings(e.id).catch(() => []), agentLog(e.id).catch(() => [])])
   // The valuation check: our estimate, the portal searches, comparables and the figure.
   const rent = kind === 'lettings-valuation'
   const home = homeFrom(e.message)
@@ -135,6 +136,19 @@ export default async function EnquiryPage({ params, searchParams }: { params: Pr
               {e.utmSource || e.utmCampaign ? <div><dt>Advert / link</dt><dd>{[e.utmSource, e.utmMedium, e.utmCampaign].filter(Boolean).join(' · ')}</dd></div> : null}
               {e.referrer ? <div><dt>Sent by</dt><dd>{e.referrer.replace(/^https?:\/\//, '')}</dd></div> : null}
               {e.landingPage ? <div><dt>First page</dt><dd>{e.landingPage}</dd></div> : null}
+              <div><dt>Automatic emails</dt><dd>{agentDid.length ? (
+                <ul className="lead-agents">
+                  {agentDid.map((a, i) => (
+                    <li key={i} className={`la-${a.status}`} title={a.detail ?? undefined}>
+                      <b>{a.status === 'done' ? 'Sent' : a.status === 'held' ? 'Waiting for approval' : a.status === 'blocked' ? 'Stopped' : 'Not sent'}</b>{' '}
+                      {a.title}
+                      {a.status === 'held' ? <> · <Link href="/admin/agents#approve">Review it</Link></> : null}
+                      {a.detail && a.status !== 'done' ? <small>{a.detail}</small> : null}
+                      <small>{new Date(a.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' })}</small>
+                    </li>
+                  ))}
+                </ul>
+              ) : 'None yet'}</dd></div>
               <div><dt>First contact</dt><dd>{e.firstContactedAt ? `${new Date(e.firstContactedAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/London' })}${speed(e.createdAt, e.firstContactedAt)}` : 'Not yet'}</dd></div>
               {contact ? <div><dt>Consent</dt><dd>{[contact.emailOptInAt ? 'emails' : null, contact.whatsappOptInAt ? 'WhatsApp' : null].filter(Boolean).join(' and ') || (contact.marketingOptOut ? 'Unsubscribed from emails' : 'None given')}{contact.whatsappOptInAt && !isUkMobile(contact.phoneE164) ? ' (no UK mobile on file)' : ''}</dd></div> : null}
             </dl>
