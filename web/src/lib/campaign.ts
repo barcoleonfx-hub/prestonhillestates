@@ -132,7 +132,7 @@ export function newBlock(kind: BlockKind): Block {
 }
 
 /** "Introduce a landlord": a reply to the branch, with what we need already laid out. */
-const REFERRAL_MAIL = `mailto:{sender}?subject=${encodeURIComponent('Introducing a landlord')}&body=${encodeURIComponent('Landlord’s name:\nTheir phone or email:\nWhere their property is:\nThey’re happy for you to contact them: Yes\n\nMy name:\nMy phone:')}`
+const REFERRAL_MAIL = `mailto:{sender}?subject=${encodeURIComponent('Recommending a landlord')}&body=${encodeURIComponent('Landlord’s name:\nTheir phone or email:\nWhere their property is:\nLetting or selling:\nThey’re happy for you to contact them: Yes\n\nMy name:\nMy phone:')}`
 
 export const TEMPLATES: { key: string; name: string; about: string; audience: Audience; content: (signedBy: string) => Content }[] = [
   {
@@ -197,14 +197,39 @@ export const TEMPLATES: { key: string; name: string; about: string; audience: Au
     }),
   },
   {
-    key: 'referral', name: 'Black Friday: £500 for introducing a landlord', about: 'Our Black Friday offer, until 31 December 2026: anyone who introduces a landlord gets £500 when that landlord lets through us (paid once the first month’s rent is in). With the small print, the closing date and a one-click reply to introduce someone.',
-    audience: { roles: ALL_ROLES, areas: '', activeMonths: null },
+    key: 'referral', name: 'Thank you to our landlords (£300 for a recommendation)', about: 'A heartfelt end-of-year thank you to our landlords, the work we’ve done for them this year, and £300 when they recommend a landlord who lets or sells with us. Ends with the season’s greetings.',
+    audience: { roles: ['landlord'], areas: '', activeMonths: null },
     content: (signedBy) => ({
-      subject: 'Black Friday: £500 for every landlord you introduce', preheader: '{first_name}, introduce a landlord by 31 December and we’ll send you £500 when they let with us.', signedBy,
+      subject: 'Thank you, {first_name}', preheader: 'A short note from all of us at Preston Hill Estates as the year draws to a close.', signedBy,
       blocks: [
-        { id: uid(), kind: 'letter', title: 'Black Friday: £500 for every landlord you *introduce*', body: 'Hello {first_name},\n\nThis Black Friday, instead of a discount, we’re saying thank you. Until 31 December 2026, introduce a landlord to us, and when they let their property with Preston Hill Estates we’ll send you £500.\n\nDo you know a landlord? A friend, relative, neighbour or colleague with a flat or house to let, or one that’s already let through another agent?\n\nIt’s simple. Tell them about us and check they’re happy for us to get in touch. Then reply to this email with their name and number, or ask them to call the branch on 020 8904 9005 and mention your name. We’ll give them a free rental valuation and an honest view of what the new renting rules mean for them. If they go ahead with any of our letting services, fully managed, rent collection or let only, the £500 is yours once the tenancy has started and the first month’s rent is in.\n\nThere’s no limit: introduce two landlords who let with us, and that’s £1,000. Introductions need to reach us by 31 December 2026.' },
-        { id: uid(), kind: 'article', tag: 'The small print', headline: 'How the £500 works', body: 'The offer runs until 31 December 2026: the landlord must be introduced to us by then, and their tenancy through us must start by 31 March 2027.\n\nThe landlord must be new to us: not already a client, and not in touch with us about letting in the last 12 months. They mention your name when they first contact us, or you introduce them by replying to this email (with their permission).\n\nWe pay you £500 by bank transfer once a tenancy has started on their property through us and we have received the first month’s rent. Any of our letting services counts: fully managed, rent collection or let only.\n\nOne £500 per property introduced, with no limit on how many landlords you introduce. Not open to our staff or their households.', link: '', linkLabel: 'Read more', show: ALL_ROLES, checked: null },
+        { id: uid(), kind: 'letter', title: 'Thank *you*', body: 'Hello {first_name},\n\nAs the year comes to an end, I wanted to take a moment to say something we don’t say often enough: thank you.\n\nWhen you trust us with your property, you’re trusting us with something you’ve worked hard for, and we never take that lightly. Behind every tenancy are real people: you, your tenants, and our small team here on Preston Road. It’s been a pleasure looking after things with you this year.\n\nIt hasn’t been a simple year to be a landlord. The rules have changed more than at any time in a generation, and behind the scenes there’s been a great deal to keep on top of. For many of you, that’s meant applying for and renewing selective licences with the council, arranging gas safety certificates and electrical safety reports, checking smoke and carbon monoxide alarms, protecting deposits, carrying out Right to Rent checks, and moving tenancies over to the new renting rules, including sending every tenant the government’s new information sheet.\n\nMany of you have had questions or worries along the way, or just wanted someone to talk things through with. Thank you for your patience, for picking up the phone, and for trusting us to look after it all. It makes all the difference.\n\nWe’ve been part of this community since 2004, and most of our work still comes the old-fashioned way: from people who know us and are happy to say so. That’s where we’d love your help.' },
+        { id: uid(), kind: 'article', tag: 'A thank you from us', headline: '£300 when you recommend a landlord', body: 'If you know a landlord who’s thinking of letting or selling their property, such as a friend, relative, neighbour or colleague, we’d be so grateful if you recommended us. If they go on to let or sell with Preston Hill Estates, we’ll send you £300 as our way of saying thank you.\n\nJust reply to this email with their name and number (with their permission), or ask them to call us on 020 8904 9005 and mention your name.\n\nThe small print: we pay the £300 by bank transfer once their tenancy with us has started and we’ve received the first month’s rent, or once their sale with us has completed. The landlord must be new to us. One payment per property, with no limit on how many people you recommend.', link: '', linkLabel: '', show: ALL_ROLES, checked: null },
         { id: uid(), kind: 'cta', variant: 'referral' },
+        { id: uid(), kind: 'letter', title: 'Season’s *greetings*', body: 'Whatever this season means to you, we hope it brings rest, warmth and time with the people who matter most. From all of us at Preston Hill Estates, thank you for being part of our year. We’re looking forward to the next one with you.' },
+      ],
+    }),
+  },
+  {
+    key: 'new-year', name: 'Moving in the new year? (valuation offer)', about: 'For owners: if a move is on the cards for next year, a free valuation now so they can plan with real figures. With local sold prices and a valuation button.',
+    audience: { roles: ['seller', 'landlord', 'other'], areas: '', activeMonths: null },
+    content: (signedBy) => ({
+      subject: '{first_name}, thinking of moving next year?', preheader: 'A free valuation in the new year, so you can plan with real figures.', signedBy,
+      blocks: [
+        { id: uid(), kind: 'letter', title: 'Planning a move in the *new year?*', body: 'Hello {first_name},\n\nThe holidays are often when families talk about what’s next: more space, somewhere smaller, a move closer to family, work or schools.\n\nIf a move is on your mind, knowing what your home is worth makes planning much easier. We’ll come round at a time that suits you, before Christmas or in the new year, and give you a considered figure and an honest view of how to get it. It’s free and there’s no obligation.\n\nJust reply to this email, call us on 020 8904 9005, or book online below.' },
+        { id: uid(), kind: 'market', title: 'What homes near you have sold for', note: '' },
+        { id: uid(), kind: 'cta', variant: 'valuation' },
+      ],
+    }),
+  },
+  {
+    key: 'let-instead', name: 'Thought about letting it? (for owners)', about: 'For owners who might rent their home out instead of selling, or have a second property: a free rental valuation and the new renting rules in plain English.',
+    audience: { roles: ['seller', 'other'], areas: '', activeMonths: null },
+    content: (signedBy) => ({
+      subject: '{first_name}, have you thought about letting it?', preheader: 'A free rental valuation, and what the new renting rules mean, from the branch on Preston Road.', signedBy,
+      blocks: [
+        { id: uid(), kind: 'letter', title: 'Thought about *letting it?*', body: 'Hello {first_name},\n\nNot everyone who thinks about selling is ready to. Some people would rather keep their home and rent it out for a while: if they’re moving in with a partner, working away, waiting for the right time to sell, or have inherited a property.\n\nIf that sounds like you, we’d be happy to tell you what your home could rent for, what you’d need to have in place, and what our letting services cost, from finding a tenant to looking after everything for you. It’s free and there’s no obligation.\n\nJust reply to this email or call us on 020 8904 9005.' },
+        { id: uid(), kind: 'article', tag: 'Good to know', headline: 'Letting under the new rules', body: 'Since 1 May 2026, tenancies in England roll on month to month, and “no-fault” Section 21 notices have gone. If you later want your home back to sell it or move in yourself, those are grounds you can use, with the right notice.\n\nRent can go up once a year with formal notice, and tenants can ask to keep a pet. We’ll take you through all of it in plain English, so you know exactly where you stand before you decide.', link: 'https://www.gov.uk/government/publications/renters-rights-act-2025-implementation-roadmap/implementing-the-renters-rights-act-2025-our-roadmap-for-reforming-the-private-rented-sector', linkLabel: 'The government’s guide', show: ALL_ROLES, checked: '2026-11-04' },
+        { id: uid(), kind: 'cta', variant: 'letting' },
       ],
     }),
   },
@@ -381,7 +406,7 @@ ${gs.map((g) => `<table role="presentation" width="100%" cellpadding="0" cellspa
         letting: { eye: 'For landlords', h: 'What could your property <em style="color:#C4972F;">rent for?</em>', p: 'A free rental valuation and an honest view of what the new rules mean for your letting, from the branch on Preston Road.', btn: 'Get a rental valuation', url: `${s.base}/valuation?intent=letting` },
         mortgage: { eye: 'Buying?', h: 'How much could you <em style="color:#C4972F;">borrow?</em>', p: 'Our calculator gives you a quick idea in a minute, and tells us what you’re looking for so we can send you the right homes first.', btn: 'Try the calculator', url: `${s.base}/mortgage-calculator` },
         register: { eye: 'Looking to rent?', h: 'Tell us what you’re <em style="color:#C4972F;">looking for.</em>', p: 'Good rentals often let before they reach the portals. Reply with your budget, area and move date and we’ll call you first.', btn: 'See homes to rent', url: `${s.base}/properties?channel=let` },
-        referral: { eye: 'Know a landlord?', h: 'Introduce them, and get <em style="color:#C4972F;">£500.</em>', p: 'Once they’re happy for us to get in touch, press the button and send us their name and number, or ask them to call the branch and mention you.', btn: 'Introduce a landlord', url: REFERRAL_MAIL },
+        referral: { eye: 'Know a landlord?', h: 'Recommend them, and we’ll send you <em style="color:#C4972F;">£300.</em>', p: 'When a landlord you recommend lets or sells with us. Once they’re happy for us to get in touch, press the button and send us their name and number, or ask them to call the branch and mention you.', btn: 'Recommend a landlord', url: REFERRAL_MAIL },
       }[v]
       return `<tr><td bgcolor="${C.dark}" align="center" class="px" style="padding:40px 40px;">${eyebrow(c.eye, C.goldBtn)}
 <p style="margin:0 0 14px; font-family:${SERIF}; font-size:28px; line-height:34px; color:#FFFDF6;">${c.h}</p>
@@ -456,7 +481,8 @@ function textVersion(c: Content, r: Reader, s: Shared, campaign: string) {
     } else if (b.kind === 'spotlight') {
       const h = b.propertyId ? s.spotlights?.[b.propertyId] : null
       if (h) out.push(`${(b.label || 'Property of the week').toUpperCase()}: ${h.headline}`, `${h.priceText} · ${h.address}`, b.why.trim() ? personalise(b.why, r) : h.summary ?? '', ...h.features.map((f) => `- ${f}`), `See it: ${withUtm(h.url, campaign, 'newsletter')}`)
-    } else if (b.kind === 'cta' && b.variant === 'referral') out.push('Know a landlord? Once they’re happy for us to get in touch, reply to this email with their name and number, or ask them to call the branch on 020 8904 9005 and mention you.')
+    } else if (b.kind === 'cta' && b.variant === 'referral') out.push('Know a landlord? When a landlord you recommend lets or sells with us, we’ll send you £300. Once they’re happy for us to get in touch, reply to this email with their name and number, or ask them to call the branch on 020 8904 9005 and mention you.')
+    else if (b.kind === 'cta' && ctaFor(b.variant, r) === 'letting') out.push(`Call the branch on 020 8904 9005, or visit ${s.base}/valuation?intent=letting for a free rental valuation.`)
     else if (b.kind === 'cta') out.push(`Call the branch on 020 8904 9005, or visit ${s.base}/valuation for a free valuation.`)
     out.push('')
   }
