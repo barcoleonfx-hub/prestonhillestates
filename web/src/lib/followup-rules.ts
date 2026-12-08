@@ -179,7 +179,7 @@ export function followupEmail(track: Track, stepKey: string, c: EmailContext): F
   } else if (stepKey === 'em7') {
     subject = c.address ? `Any questions about ${c.address}?` : 'Any questions?'
     body = [
-      `I wanted to check whether you had any questions about ${rent ? 'letting' : 'selling'}${at}.`,
+      `I wanted to check whether you had any questions about ${rent ? 'letting' : 'selling'}${c.address ? ` ${c.address}` : ' your home'}.`,
       c.reportUrl ? `Your property report is here whenever you’d like another look: ${c.reportUrl}` : `If it helps, we can come round for a free, no-obligation look at your home and talk you through what it could ${rent ? 'let' : 'sell'} for.`,
       'You can reply to this email, call us on 020 8904 9005 or send a WhatsApp message to 07745 203146.',
     ]
@@ -187,7 +187,7 @@ export function followupEmail(track: Track, stepKey: string, c: EmailContext): F
     subject = rent ? 'Still thinking about letting?' : 'Still thinking about selling?'
     body = [
       `Just a quick note in case your plans have moved on since you asked us about ${c.address ?? 'your home'}.`,
-      `Whenever you’re ready, we’d be glad to come round: about 30 minutes, free and with no obligation, to show you how we would ${rent ? 'let' : 'sell'} your home and answer any questions.`,
+      `Whenever you’re ready, we’d be glad to come round: ${rent ? 'about half an hour' : '30 to 45 minutes'}, free and with no obligation, to show you how we would ${rent ? 'let' : 'sell'} your home and answer any questions.`,
       'Just reply with a day and time that suits you, or call us on 020 8904 9005.',
     ]
   } else if (stepKey === 'em30') {
@@ -206,7 +206,7 @@ export function followupEmail(track: Track, stepKey: string, c: EmailContext): F
   } else if (stepKey === 'pv5') {
     subject = c.address ? `Here to help with ${c.address}` : 'Here to help'
     body = [
-      `I hope you’re well. I wanted to check in after our visit, in case there’s anything else you’d like to know before you decide.`,
+      `I wanted to check in after our visit, in case there’s anything else you’d like to know before you decide.`,
       `Happy to go through anything again, by phone or in person, whatever suits you. Just reply or call 020 8904 9005.`,
     ]
   } else if (stepKey === 'em5' || stepKey === 'em4') {
@@ -277,7 +277,7 @@ export function callScript(track: Track, stepKey: string): string {
   const doing = track === 'lettings-valuation' ? 'letting' : 'selling'
   switch (stepKey) {
     case 'call0': return `Thank them for the request, ask about the home and their plans (when, why ${doing}, what they hope for) and offer a visit this week.`
-    case 'call2': return 'Second try: did they get the report? Offer a free 30-minute visit and two times that suit you both.'
+    case 'call2': return 'Second try: did they get the report? Offer a free visit (30 to 45 minutes; about half an hour for a rental) and two times that suit you both.'
     case 'pcall2': return 'After the visit: any questions about the figure, the fees or the marketing? Ask what would help them decide.'
     case 'pcall10': return 'Have they decided? If they’re waiting on something, agree when to talk again; if they chose someone else, ask why (and note it).'
     default: return 'Ask how they are getting on and whether we can help.'
@@ -289,11 +289,11 @@ export function bookingEmail(kind: 'confirm' | 'reminder', c: { first: string; w
   const hi = c.first ? `Hi ${c.first},` : 'Hello,'
   const where = c.address ? ` of ${c.address}` : ''
   const who = c.staff ? c.staff.split(/\s+/)[0] : 'one of the team'
-  const subject = kind === 'confirm' ? `Your valuation is booked: ${c.when}` : `See you ${c.when}`
+  const subject = kind === 'confirm' ? `Your ${c.letting ? 'rental ' : ''}valuation is booked: ${c.when}` : `See you ${c.when}`
   const body = kind === 'confirm'
     ? [
         `Thank you for booking a ${c.letting ? 'rental ' : ''}valuation${where}. ${who} will see you on ${c.when}.`,
-        `It takes about 30 minutes, it’s free and there’s no obligation. It helps to have any details of work you’ve done to the home to hand, but there’s nothing you need to prepare.`,
+        `It takes ${c.letting ? 'about half an hour' : '30 to 45 minutes'}, it’s free and there’s no obligation. It helps to have any details of work you’ve done to the home to hand, but there’s nothing you need to prepare.`,
         'If you need to change the time, just reply to this email or call us on 020 8904 9005.',
       ]
     : [
@@ -321,7 +321,7 @@ export function thankYouEmail(c: { first: string; address: string | null; lettin
   const body = [
     `Thank you for asking us to value ${c.address ?? 'your home'}. We really appreciate you thinking of us.`,
     `${c.me ? 'I’m' : 'We’re'} preparing your personal property report now, using live market data from OnTheMarket and what homes nearby have actually ${c.letting ? 'let' : 'sold'} for. ${c.me ? 'I’ll' : 'We’ll'} send it to you as soon as it’s ready, and we’ll give you a quick call to say hello and answer any questions.`,
-    `If you’d like us to come round, it takes about 30 minutes, it’s free and there’s no obligation. Just reply with a day and time that suits you, or call us on 020 8904 9005.`,
+    `If you’d like us to come round, it takes ${c.letting ? 'about half an hour' : '30 to 45 minutes'}, it’s free and there’s no obligation. Just reply with a day and time that suits you, or call us on 020 8904 9005.`,
   ]
   const sign = [c.me || 'The team', 'Preston Hill Estates', '271 Preston Road, Harrow HA3 0PS · 020 8904 9005']
   const stop = c.unsubscribeUrl ? `Don’t want emails from us? Reply “stop”, or use this link: ${c.unsubscribeUrl}` : 'Don’t want emails from us? Just reply “stop”.'

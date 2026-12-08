@@ -102,7 +102,7 @@ export const NEWS_LIBRARY: LibraryItem[] = [
   {
     key: 'selling-winter', tag: 'Selling', show: ['seller', 'landlord', 'other'], checked: null,
     headline: 'Is winter a good time to sell?',
-    body: 'Fewer homes come on in the colder months, so the buyers who are looking are usually serious, and a well-presented home has less to compete with. Many are hoping to move by spring.\n\nIf you’re thinking about the new year, a valuation now gives you time to plan. It’s free and there’s no obligation.',
+    body: 'Fewer homes come on in the colder months, so the buyers who are looking are usually serious, and a well-presented home has less to compete with.\n\nIf you’re thinking about the new year, a valuation now gives you time to plan. It’s free and there’s no obligation.',
     link: '', linkLabel: '',
   },
   {
@@ -164,7 +164,7 @@ export const TEMPLATES: { key: string; name: string; about: string; audience: Au
     content: (signedBy) => ({
       subject: 'New this week: homes we think you’ll like', preheader: 'Just listed with Preston Hill Estates, picked for what you told us you were looking for.', signedBy,
       blocks: [
-        { id: uid(), kind: 'letter', title: 'New this *week*', body: 'Hello {first_name},\n\nA few homes have just come on with us that match what you’ve been looking for. The best ones go quickly, so if anything catches your eye, reply or call and we’ll book you in.' },
+        { id: uid(), kind: 'letter', title: 'New this *week*', body: 'Hello {first_name},\n\nA few homes have just come on with us that match what you’ve been looking for. If anything catches your eye, reply or call and we’ll book you in.' },
         { id: uid(), kind: 'listings', title: 'Just listed', channel: 'auto', ids: null, max: 6 },
         { id: uid(), kind: 'cta', variant: 'auto' },
       ],
