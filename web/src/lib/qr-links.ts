@@ -11,11 +11,11 @@ import { qrScans, settings } from '@/db/schema'
 import { OFFICE_WHATSAPP, waLink } from './whatsapp'
 import { now, uid } from './util'
 
-/** What a passer-by sends when they scan the Black Friday poster: our WhatsApp, with the details we need laid out. */
-export const LANDLORD_500_MESSAGE = 'Hi Preston Hill Estates, I’d like to introduce a landlord for your £500 Black Friday offer.\n\nLandlord’s name:\nTheir phone number:\nWhere their property is:\nThey’re happy for you to contact them: Yes\n\nMy name:'
+/** What someone sends when they scan the old Black Friday poster (the offer has closed): our WhatsApp, with the details we need laid out. */
+export const LANDLORD_500_MESSAGE = 'Hi Preston Hill Estates, I’d like to recommend a landlord.\n\nLandlord’s name:\nTheir phone number:\nWhere their property is:\nThey’re happy for you to contact them: Yes\n\nMy name:'
 
 export const QR_LINKS: Record<string, { label: string; target: string | (() => Promise<string>) }> = {
-  'landlord-500': { label: 'Black Friday poster: £500 for introducing a landlord', target: waLink(OFFICE_WHATSAPP, LANDLORD_500_MESSAGE) },
+  'landlord-500': { label: 'Black Friday poster (closed): recommending a landlord', target: waLink(OFFICE_WHATSAPP, LANDLORD_500_MESSAGE) },
   // Read when scanned, so a printed poster keeps working when the link is set or changed later.
   review: { label: 'Office poster: leave us a Google review', target: () => reviewLink().then((r) => r.url) },
 }
