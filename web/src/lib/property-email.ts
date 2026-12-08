@@ -192,10 +192,10 @@ export function draftFor(p: EmailProperty, r: EmailRecipient, s: Sender): Draft 
     ? `${whenText(a!.when)} you asked us about ${p.street}. Here are the full details of the ${spec} ${let_ ? 'to rent' : 'for sale'} there, ${at}, with all the photos.`
     : a
     ? `${whenText(a.when)} you asked us about ${a.what}. ${recent ? 'Something has just come on' : 'If you’re still looking, something has just come on'} that I think you’ll like: a ${spec} ${let_ ? 'to rent' : 'for sale'} on ${where}, ${at}.`
-    : `When we last spoke you told us what you were looking for${r.areas ? ` around ${r.areas}` : ''}${r.budget ? `, up to ${gbp(r.budget)}` : ''}. A ${spec} on ${where} has just come on, ${at}, and I thought of you straight away.`
+    : `When we last spoke you told us what you were looking for${r.areas ? ` around ${r.areas}` : ''}${r.budget ? `, up to ${gbp(r.budget)}` : ''}. A ${spec} on ${where} has just come on, ${at}, and it fits what you told us.`
   const closing = let_
-    ? `Good rentals in this area tend to go quickly. If you’d like to see it, reply to this email or call me on ${s.phone} and I’ll book you in.`
-    : `If you’d like to have a look before it’s widely seen, reply to this email or call me on ${s.phone} and I’ll arrange a viewing.`
+    ? `If you’d like to see it, reply to this email or call me on ${s.phone} and I’ll book you in.`
+    : `If you’d like to see it, reply to this email or call me on ${s.phone} and I’ll arrange a viewing.`
   const message = [`Hello ${first},`, opening, closing].filter(Boolean).join('\n\n')
   const preheader = `${spec[0].toUpperCase()}${spec.slice(1)} on ${where}, ${p.priceText}. ${why[0] ?? ''}`.trim()
   return { subject, message, highlights: pickHighlights(p, r), why, preheader }
@@ -260,7 +260,7 @@ ${d.highlights.map((h) => `<table role="presentation" width="100%" cellpadding="
   const sellBand = needsToSell ? `<tr><td bgcolor="${C.dark}" align="center" style="padding:40px 40px;" class="px">
 <p style="margin:0 0 10px; font-family:${SANS}; font-size:11px; font-weight:bold; letter-spacing:3px; text-transform:uppercase; color:${C.goldBtn};">Need to sell first?</p>
 <p style="margin:0 0 14px; font-family:${SERIF}; font-size:26px; line-height:32px; color:#FFFDF6;">Find out what your home is <em style="color:${C.goldBtn};">worth today.</em></p>
-<p style="margin:0 0 22px; font-family:${SANS}; font-size:14px; line-height:22px; color:#B9B4A0;">Being sold or under offer puts you first in the queue with sellers. Our valuations are free and without obligation.</p>
+<p style="margin:0 0 22px; font-family:${SANS}; font-size:14px; line-height:22px; color:#B9B4A0;">Having your own sale agreed puts you in a stronger position with sellers. Our valuations are free and without obligation.</p>
 ${button(withUtm(p.valuationUrl, p.ref), 'Book my free valuation')}
 </td></tr>` : ''
 

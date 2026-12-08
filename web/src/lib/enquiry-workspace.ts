@@ -1,4 +1,5 @@
 import 'server-only'
+import { fullAddress } from './appointments'
 import { eq } from 'drizzle-orm'
 import { db, ready } from '@/db/client'
 import { contacts, enquiries, type Enquiry } from '@/db/schema'
@@ -91,7 +92,7 @@ export async function enquiryWorkspace(id: string, me: { name: string }) {
   const near = postcode && valuation && sorted.side !== 'lettings' ? await salesNear(postcode, { limit: 4, type: home.type, beds: home.beds }).catch(() => null) : null
   const ctx: EnquiryEmailContext = {
     kind, name: e.name, address: address ?? (ep ? null : postcode), postcode,
-    property: ep ? { url: ep.url, address: ep.address, priceText: ep.priceText, photo: ep.photos[0] ?? null, specs: ep.specs.slice(0, 3) } : null,
+    property: ep ? { url: ep.url, address: ep.address, fullAddress: p ? fullAddress(p, null) || null : null, priceText: ep.priceText, photo: ep.photos[0] ?? null, specs: ep.specs.slice(0, 3) } : null,
     sold: (near?.recent ?? []).slice(0, 4).map((s) => ({
       where: [s.street, s.postcode].filter(Boolean).join(', '), type: s.typeLabel, price: gbp(s.price),
       when: new Date(`${s.soldOn}T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }),

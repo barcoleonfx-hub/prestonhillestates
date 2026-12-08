@@ -19,7 +19,8 @@ export type EnquiryEmailContext = {
   /** Their home (valuations) or the listing they asked about. */
   address: string | null
   postcode: string | null
-  property: { url: string; address: string; priceText: string; photo: string | null; specs: string[] } | null
+  /** address is the public one (no door number); fullAddress, for a booked viewing, has it. */
+  property: { url: string; address: string; fullAddress?: string | null; priceText: string; photo: string | null; specs: string[] } | null
   /** Recent sales near a valuation's postcode, from HM Land Registry. */
   sold: { where: string; type: string; price: string; when: string }[]
   base: string
@@ -98,7 +99,6 @@ const arrangeViewing = (letting: boolean): EnquiryTemplate => ({
     `Thank you for your interest in ${about(c)}. We can show you round at any of these times:`,
     x.times || TIMES,
     'Just reply with the one that suits you best and we’ll confirm it. If none of them work, tell us when you’re free and we’ll fit around you.',
-    letting ? 'Good homes to rent here tend to go quickly, so the sooner the better.' : '',
   ].filter(Boolean).join('\n\n'),
   sections: ['property', letting ? 'tenant-help' : 'buyer-help'],
 })
@@ -110,7 +110,7 @@ const confirmViewing = (letting: boolean): EnquiryTemplate => ({
   subject: (c, x) => `Viewing confirmed: ${x.when || WHEN}`,
   message: (c, x) => [
     hello(c),
-    `This is to confirm your viewing of ${about(c)} on ${x.when || WHEN}. We’ll meet you at the property and show you round ourselves.`,
+    `This is to confirm your viewing of ${c.property?.fullAddress || about(c)} on ${x.when || WHEN}. We’ll meet you at the property and show you round ourselves.`,
     letting
       ? 'If you like it, we can take a holding deposit (no more than one week’s rent) on the day to take it off the market while we do the referencing.'
       : 'If you have a mortgage agreement in principle, or details of a home you’re selling, bring them along: it helps if you decide to make an offer.',
@@ -123,17 +123,17 @@ const confirmViewing = (letting: boolean): EnquiryTemplate => ({
 const reportEmail = (letting: boolean): EnquiryTemplate => ({
   key: 'report', label: 'Their property report', hint: 'Recommended first email: their personal report, who we are, and an invitation to meet.',
   kicker: 'Your personal property report', photo: 'report',
-  headline: (c) => `${first(c)}, we’ve made something for you.`,
-  subject: (c) => `${first(c)}, your personal property report${c.address && !isPostcode(c.address) ? ` for ${c.address}` : ''}`,
+  headline: () => 'Your property report is ready.',
+  subject: (c) => `Your property report${c.address && !isPostcode(c.address) ? `: ${c.address}` : ''}`,
   message: (c) => [
     hello(c),
-    `Thank you for asking us about ${letting ? 'letting your property' : 'your home'}${at(c)}. Rather than send you a standard reply, we’ve put together a personal report, just for ${letting ? 'your property' : 'your home'}.`,
+    `Thank you for asking us about ${letting ? 'letting your property' : 'your home'}${at(c)}. We’ve put together a report on it for you.`,
     letting
-      ? 'It shows what tenants will love about where it is, what similar homes nearby let for, how letting with us works, and what our landlords say about us.'
-      : 'It shows what buyers will love about where you live, your home’s story, what similar homes nearby have actually sold for, and exactly how we’d sell it.',
+      ? 'It covers the local area, what similar homes nearby let for, how our letting service works, and what our landlords say about us.'
+      : 'It covers the local area, your home’s sale history, what similar homes nearby have sold for, and how we’d market it.',
     letting
-      ? 'An online report is a good start, but the rent a property achieves comes down to things only a visit shows. Give us half an hour at a time that suits you and we’ll tell you exactly what to expect. It’s free, with no obligation.'
-      : 'An online figure is a good start, but it can’t see your new kitchen, the extension or the garden, and that’s what buyers pay for. Give us 30 to 45 minutes at a time that suits you and we’ll give you an accurate figure, with the evidence. It’s free, with no obligation.',
+      ? 'For an accurate rent we need to see the property. It takes about half an hour and it’s free.'
+      : 'For an accurate figure we need to see your home: its condition, any work you’ve done and the garden all affect the price. It takes 30 to 45 minutes and it’s free.',
     `Just reply with a day and time that works for you, or call us on ${PHONE}.`,
   ].join('\n\n'),
   cta: (c) => (c.report ? { href: c.report.url, label: 'Open your report' } : book(c, 'Booking a valuation')),
@@ -150,8 +150,8 @@ export const ENQUIRY_TEMPLATES: Record<EnquiryEmailKind, EnquiryTemplate[]> = {
       subject: (c) => `${first(c)}, let’s find out what your home is worth`,
       message: (c) => [
         hello(c),
-        `Thank you for asking us to value your home${at(c)}. We’d love to come and see it.`,
-        `We’ve been selling homes from our branch on Preston Road since ${SINCE}, so we know ${area(c)} street by street: what buyers are paying right now, which roads they ask for, and what makes a home sell well. You’ll get an honest figure, not a flattering one, and a clear plan for getting there.`,
+        `Thank you for asking us to value your home${at(c)}. We’d be glad to come and see it.`,
+        `We’ve been selling homes from our branch on Preston Road since ${SINCE} and we know ${area(c)} well. You’ll get an honest figure, based on what similar homes nearby have actually sold for, not a flattering one to win your business.`,
         `When would suit you? Just reply with a day and time, or call us on ${PHONE}, and we’ll book you in. It’s free, and there’s no obligation.`,
       ].join('\n\n'),
       sections: ['stats', 'valuation-steps', 'sold', 'why-sell', 'review', 'founder', 'schemes'],
@@ -198,7 +198,7 @@ export const ENQUIRY_TEMPLATES: Record<EnquiryEmailKind, EnquiryTemplate[]> = {
       message: (c) => [
         hello(c),
         `Thank you for asking us about letting your property${at(c)}. We’d be glad to help.`,
-        `We’ve been letting and looking after homes in ${area(c)} from our branch on Preston Road since ${SINCE}. We’ll tell you honestly what rent to expect, find you a good tenant, and take the day-to-day off your hands, including everything the new Renters’ Rights rules ask of landlords.`,
+        `We’ve been letting and looking after homes in ${area(c)} from our branch on Preston Road since ${SINCE}. We’ll tell you honestly what rent to expect, find and reference a tenant, and look after the day-to-day for you, including the paperwork the new Renters’ Rights rules require.`,
         `When would suit you for a visit? Just reply with a day and time, or call us on ${PHONE}. It’s free, with no obligation.`,
       ].join('\n\n'),
       sections: ['stats', 'letting-steps', 'landlord', 'rra', 'review', 'schemes'],
@@ -222,12 +222,12 @@ export const ENQUIRY_TEMPLATES: Record<EnquiryEmailKind, EnquiryTemplate[]> = {
     {
       key: 'follow', label: 'Follow up', hint: 'If you haven’t heard back.',
       kicker: 'Still thinking of letting?', photo: 'shopfront',
-      headline: () => 'Letting, without the headaches.',
+      headline: () => 'We can look after it for you.',
       subject: (c) => `${first(c)}, still thinking of letting?`,
       message: (c) => [
         hello(c),
         `I wanted to follow up on your enquiry about letting your property${at(c)}. Would now be a good time for us to come round?`,
-        'Tenant demand in Harrow, Kenton and Wembley is strong, and with the new Renters’ Rights rules there’s more to get right than ever. We take care of all of it.',
+        'The new Renters’ Rights rules have added paperwork for landlords. If you let with us, we take care of it.',
         `Just reply with a day and time that suits you, or call us on ${PHONE}.`,
       ].join('\n\n'),
       sections: ['landlord', 'rra', 'review'],
@@ -238,7 +238,7 @@ export const ENQUIRY_TEMPLATES: Record<EnquiryEmailKind, EnquiryTemplate[]> = {
     {
       key: 'thanks', label: 'Thank you for your enquiry', hint: 'The first reply: thanks them and asks about their position.',
       kicker: 'Thank you for your enquiry', photo: 'property',
-      headline: (c) => (c.property ? `Thanks for your interest in ${c.property.address}.` : 'Thanks for getting in touch.'),
+      headline: () => 'Let’s arrange a viewing.',
       subject: (c) => `Your enquiry about ${about(c)}`,
       message: (c) => [
         hello(c),
@@ -268,7 +268,7 @@ export const ENQUIRY_TEMPLATES: Record<EnquiryEmailKind, EnquiryTemplate[]> = {
     {
       key: 'thanks', label: 'Thank you for your enquiry', hint: 'The first reply: thanks them and asks the basics.',
       kicker: 'Thank you for your enquiry', photo: 'property',
-      headline: (c) => (c.property ? `Thanks for your interest in ${c.property.address}.` : 'Thanks for getting in touch.'),
+      headline: () => 'Let’s arrange a viewing.',
       subject: (c) => `Your enquiry about ${about(c)}`,
       message: (c) => [
         hello(c),
@@ -393,7 +393,7 @@ ${cells.map(([n, l], i) => `<td width="33%" align="center" valign="top" style="p
     case 'why-let':
     case 'landlord': {
       const fee = `${LETTINGS.percent}%${LETTINGS.vat === 'plus' ? ' + VAT' : ''}`
-      return grid(`Fully managed for ${fee} of the rent`, 'Everything covered, <em style="color:' + C.gold + ';">one simple fee</em>', LETTINGS.includes.slice(0, 6).map(([title, d]) => ['&#10003;', title, d.split('. ')[0].replace(/\.$/, '') + '.'] as [string, string, string]))
+      return grid(`Fully managed for ${fee} of the rent`, 'The whole service, <em style="color:' + C.gold + ';">one fee</em>', LETTINGS.includes.slice(0, 6).map(([title, d]) => ['&#10003;', title, d] as [string, string, string]))
     }
     case 'rra':
       return listBox('The Renters’ Rights Act, handled', [
@@ -406,7 +406,7 @@ ${cells.map(([n, l], i) => `<td width="33%" align="center" valign="top" style="p
     case 'seller-docs':
       return listBox('Useful to have to hand', [['The lease, for a flat or maisonette', null], ['Any planning or building control papers', null], ['Details of recent work', 'A new boiler, windows, rewiring or an extension']])
     case 'tenant-docs':
-      return listBox('If you’d like to apply, you’ll need', [['Photo ID, for identity and Right to Rent', null], ['Proof of income', 'Recent payslips or bank statements, or a guarantor'], ['Your current or previous landlord’s details', null], ['A holding deposit of no more than one week’s rent', 'Refundable, and it comes off your first payment']])
+      return listBox('If you’d like to apply, you’ll need', [['Photo ID, for identity and Right to Rent', null], ['Proof of income', 'Recent payslips or bank statements, or a guarantor'], ['Your current or previous landlord’s details', null], ['A holding deposit of no more than one week’s rent', 'It comes off your first payment. It’s returned if the landlord doesn’t go ahead, but can be kept if you withdraw or give false information.']])
     case 'sold':
       return c.sold.length ? row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.cream}" style="border-radius:14px;"><tr><td style="padding:20px 22px;">
 ${eyebrow(`Recently sold near ${c.postcode ?? 'you'}`)}${priceRows(c.sold.map((s) => ({ where: s.where, price: s.price, what: `${s.type} · ${s.when}` })))}
@@ -428,7 +428,7 @@ ${c.address ? `<p style="margin:8px 0 0; font-family:${SANS}; font-size:13px; co
 <td width="86" align="center" valign="middle" bgcolor="${C.dark}" style="border-radius:15px 0 0 15px; padding:18px 8px; font-family:${SERIF}; font-size:28px; color:#F3D58E;">&#9201;</td>
 <td valign="middle" style="padding:16px 20px;"><p style="margin:0; font-family:${SANS}; font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:${C.gold};">${t.kicker}</p>
 <p style="margin:4px 0 0; font-family:${SERIF}; font-size:22px; line-height:28px; color:${C.ink};">${esc(x.when || WHEN)}</p>
-<p style="margin:4px 0 0; font-family:${SANS}; font-size:13px; color:${C.body};">${esc(c.property?.address ?? c.address ?? '')}${c.postcode && !c.property ? `, ${esc(c.postcode)}` : ''}</p></td></tr></table>`, 8)
+<p style="margin:4px 0 0; font-family:${SANS}; font-size:13px; color:${C.body};">${esc(c.property?.fullAddress || c.property?.address || c.address || '')}${c.postcode && !c.property ? `, ${esc(c.postcode)}` : ''}</p></td></tr></table>`, 8)
     case 'property': {
       if (!c.property) return ''
       const link = withUtm(c.property.url, utm, 'enquiry_reply')
@@ -441,15 +441,15 @@ ${c.property.specs.length ? `<p style="margin:8px 0 0; font-family:${SANS}; font
 </td></tr></table>`, 8)
     }
     case 'buyer-help':
-      return grid('Buying with us', 'We’re here <em style="color:' + C.gold + ';">to help you move</em>', [
+      return grid('Buying with us', 'How we <em style="color:' + C.gold + ';">can help</em>', [
         ['&#9673;', 'Hear about new homes', 'Tell us what you’re after and we’ll email you new homes that fit as soon as they’re ready.'],
         ['&#8962;', 'Viewings by the branch', 'We show every home ourselves, so you can ask us anything about the area.'],
         ['&#9670;', 'Selling too?', 'We’ll value your home for free, and having your own sale agreed makes any offer you make stronger.'],
-        ['&#10003;', 'Offers made simple', 'We’ll guide you through making an offer and keep everything moving to completion.'],
+        ['&#10003;', 'Making an offer', 'We’ll take you through making an offer, then keep the sale moving to completion.'],
       ])
     case 'tenant-help':
       return grid('Renting with us', 'Straightforward, <em style="color:' + C.gold + ';">and fair</em>', [
-        ['&#10003;', 'No fees for viewings', 'No charge for viewings, referencing or the tenancy agreement.'],
+        ['&#10003;', 'No tenant fees', 'No charge for viewings, referencing or the tenancy agreement.'],
         ['&#8962;', 'Shown by the branch', 'Every home is shown by our own team, not a call centre.'],
         ['&#9673;', 'Hear about homes first', 'Register and we’ll email you new homes to rent as soon as they come on.'],
         ['&#9670;', 'Deposits protected', 'Your deposit is registered with myDeposits, a government-approved scheme.'],

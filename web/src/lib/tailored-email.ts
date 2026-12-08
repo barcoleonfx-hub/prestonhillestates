@@ -81,7 +81,7 @@ export const TAILORED_TEMPLATES: { key: string; name: string; about: string; con
       preheader: 'An HMO at 468 North Circular Road ready to come to market, with half of our 1.5% fee for the agency that finds the buyer.',
       eyebrow: 'Joint agency opportunity',
       headline: 'Shall we sell this *together?*',
-      intro: 'I hope you’re well. I’m writing from Preston Hill Estates, the independent agency on Preston Road in Harrow, where we’ve been selling and letting homes since 2004.\n\nWe’re about to bring an HMO in Neasden to the market, and we’d like to work with an agency that knows the NW10 buyers and investors as well as you do.',
+      intro: 'I’m writing from Preston Hill Estates, the independent agency on Preston Road in Harrow, where we’ve been selling and letting homes since 2004.\n\nWe’re about to bring an HMO in Neasden to the market, and we’d like to work with an agency that knows the NW10 buyers and investors as well as you do.',
       spotlight: {
         show: true, label: 'The property', title: 'HMO for sale', address: '468 North Circular Road, Neasden, London NW10 1SP', photos: [],
         facts: 'House in multiple occupation (HMO)\n[Number of lettable rooms]\n[HMO licence and tenancy position]', price: '[Guide price, or “Price on application”]', link: '', linkLabel: 'See the full details',
@@ -101,7 +101,7 @@ export const TAILORED_TEMPLATES: { key: string; name: string; about: string; con
       greeting: 'Dear {name},', fallbackName: 'there',
       eyebrow: 'Before it goes on the market',
       headline: 'One we thought you’d *want to see*',
-      intro: 'I hope you’re well. We’ve just been asked to sell a property that I think fits what you’ve been looking for, and I wanted you to hear about it before it goes on Rightmove, Zoopla and OnTheMarket.',
+      intro: 'We’ve just been asked to sell a property that I think fits what you’ve been looking for, and I wanted you to hear about it before it goes on Zoopla and OnTheMarket.',
       spotlight: { show: true, label: 'The property', title: '[Headline, e.g. 3-bedroom semi with a large garden]', address: '[Full address]', photos: [], facts: '[Key feature]\n[Key feature]\n[Key feature]', price: '[Guide price]', link: '', linkLabel: 'See the full details' },
       body: 'If you’d like to see it, reply to this email or call me on 020 8904 9005 and I’ll arrange a viewing before it’s more widely advertised.',
       cta: { label: 'Book a viewing', url: '{reply}' },
