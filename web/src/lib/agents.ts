@@ -207,3 +207,10 @@ export async function recentActions(limit = 40): Promise<ActionRow[]> {
   await ready()
   return db.select().from(agentActions).orderBy(desc(agentActions.createdAt)).limit(limit)
 }
+
+/** What the agents did for one lead (newest first), for the enquiry page: sent, held for approval, blocked or skipped. */
+export async function agentLog(enquiryId: string, limit = 4) {
+  await ready()
+  return db.select({ agent: agentActions.agent, status: agentActions.status, title: agentActions.title, detail: agentActions.detail, at: agentActions.createdAt })
+    .from(agentActions).where(and(eq(agentActions.enquiryId, enquiryId), inArray(agentActions.status, ['done', 'held', 'blocked', 'skipped']))).orderBy(desc(agentActions.createdAt)).limit(limit)
+}

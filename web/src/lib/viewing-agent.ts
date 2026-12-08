@@ -41,7 +41,7 @@ export async function enquiryHome(e: typeof enquiries.$inferSelect): Promise<Ful
 }
 
 /** Whether this home can be offered for viewings by the agent: on the website, for sale, still available. */
-const viewable = (p: FullProperty | null): p is FullProperty => !!p && p.published && p.channel === 'sale' && p.status === 'available'
+const viewable = (p: FullProperty | null): boolean => !!p && p.published && p.channel === 'sale' && p.status === 'available'
 
 // ---------- 1. the invitation ----------
 
@@ -70,8 +70,19 @@ export async function runViewingInvites(at = new Date()): Promise<{ sent: number
 
 async function inviteOne(e: typeof enquiries.$inferSelect, c: typeof contacts.$inferSelect | null, mailbox: string): Promise<'sent' | 'retry' | 'no'> {
   const p = await enquiryHome(e).catch(() => null)
-  // Sales only, and only a home we can still show.
-  if (!p || enquirySide(e, p.channel, c?.roles) !== 'sales' || !viewable(p)) return 'no'
+  const named = /^(?:Property|About|Address):\s*(.+)$/im.exec(e.message ?? '')?.[1]?.trim() ?? null
+  // Sales only, and only a home we can still show. Each reason is noted once (on the lead and the Agents page), so
+  // nobody's left wondering why no email went.
+  if (!p) {
+    if (enquirySide(e, null, c?.roles) !== 'sales') return 'no'
+    await noteOnce(e, 'nohome', `No viewing invitation to ${e.name} yet: couldn’t match the home`, `${named ? `They asked about “${named}”, but that isn’t` : 'The enquiry doesn’t name'} a home that’s for sale on our website. Publish the listing on the website (Properties) and the invitation goes automatically within 48 hours of the enquiry; or reply by hand.`)
+    return 'retry' // try again later: the listing may go on the website
+  }
+  if (enquirySide(e, p.channel, c?.roles) !== 'sales') return 'no'
+  if (!viewable(p)) {
+    await noteOnce(e, 'unavailable', `No viewing invitation to ${e.name}: the home isn’t available`, `${displayAddressFor(p)} is ${!p.published ? 'not on the website' : p.status.replace(/_/g, ' ')}, so the agent didn’t offer viewings. Reply by hand.`)
+    return 'no'
+  }
   const to = (e.email?.trim() || c?.email || '').trim()
   const { touches } = await leadHistory(e.id)
   const done = touches.find((t) => t.by === 'staff' && t.channel !== 'letter')
@@ -111,6 +122,12 @@ async function inviteOne(e: typeof enquiries.$inferSelect, c: typeof contacts.$i
   await recordOutgoing(e.id, { messageId: res.messageId, subject: m.subject, body: m.text, by: null, via: 'followup' })
   await logAction({ agent: 'viewing', enquiryId: e.id, kind: 'invite', status: 'done', title: `Sent ${e.name} a link to choose a viewing time`, detail: `${home}: ${sc.summary}.`, checks: sc.checks })
   return 'sent'
+}
+
+/** A reason the invitation didn't go, logged once per enquiry and reason. */
+async function noteOnce(e: typeof enquiries.$inferSelect, why: string, title: string, detail: string) {
+  const first = await getClient().execute({ sql: `INSERT OR IGNORE INTO jobs (name, last_run_at) VALUES (?, ?)`, args: [`viewing-note-${why}-${e.id}`, now()] })
+  if (first.rowsAffected === 1) await logAction({ agent: 'viewing', enquiryId: e.id, kind: 'invite', status: 'skipped', title, detail })
 }
 
 // ---------- 2. the booking page ----------
