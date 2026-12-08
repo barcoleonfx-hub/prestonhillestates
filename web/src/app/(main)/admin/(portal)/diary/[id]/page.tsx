@@ -9,6 +9,8 @@ import { interestLabel, kindLabel, outcomeLabel, REMINDERS } from '@/lib/appoint
 import { durationLabel, endIso, fmtTime, fmtWhen } from '@/lib/time'
 import { OutcomeForm } from '../OutcomeForm'
 import { CancelForm } from './CancelForm'
+import { ConfirmPanel } from './ConfirmPanel'
+import { confirmationFor } from '@/lib/booking-confirm'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Appointment' }
@@ -28,6 +30,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
   const started = new Date(a.startsAt).getTime() <= Date.now()
   const canRecord = a.status === 'scheduled' && started && (a.staffId === me.id || me.role === 'admin')
   const mine = a.staffId === me.id
+  const draft = a.status === 'scheduled' && !started ? await confirmationFor(a, me) : null
   const maps = a.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.location)}` : null
 
   return (
@@ -51,7 +54,9 @@ export default async function AppointmentPage({ params, searchParams }: { params
         ) : null}
       </div>
 
-      {saved ? <div className="notice ok" role="status" style={{ marginBottom: 18 }}>{saved === 'changed' ? 'Saved. Everyone has been told about the change.' : 'Booked. Everyone has been alerted and emailed.'}</div> : null}
+      {saved ? <div className="notice ok" role="status" style={{ marginBottom: 18 }}>{saved === 'changed' ? 'Saved. The team has been told about the change.' : 'Booked. The team has been alerted.'}{draft && !draft.state.text.startsWith('Confirmation') ? ` Now let ${draft.name || 'the client'} know below.` : ''}</div> : null}
+
+      {draft ? <ConfirmPanel key={`${a.startsAt}|${a.clientConfirmedAt ?? ''}`} id={a.id} draft={draft} open={!!saved && !a.clientConfirmedAt} /> : null}
 
       <div className="two">
         <section className="card card-pad">

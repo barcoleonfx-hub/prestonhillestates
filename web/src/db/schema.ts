@@ -313,6 +313,8 @@ export const appointments = sqliteTable(
     /** When the Valuation agent emailed the client to confirm, and the day before. */
     clientConfirmedAt: text('client_confirmed_at'),
     clientRemindedAt: text('client_reminded_at'),
+    /** How the confirmation went: 'auto' (the agent emailed it), 'held' (the agent's waiting for approval), 'email' or 'whatsapp' (staff, by hand). */
+    clientConfirmedVia: text('client_confirmed_via'),
     remindedAt: text('reminded_at'),
     cancelReason: text('cancel_reason'),
     outcome: text('outcome'),
