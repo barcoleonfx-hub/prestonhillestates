@@ -1293,4 +1293,12 @@ export const MIGRATIONS: { id: string; sql: string[] }[] = [
       `CREATE INDEX viewing_requests_status_idx ON viewing_requests (status, requested_at)`,
     ],
   },
+  {
+    id: '060_appointment_confirmed_via',
+    sql: [
+      // How the client was told about their booking: the agent's email, or staff by email or WhatsApp.
+      `ALTER TABLE appointments ADD COLUMN client_confirmed_via TEXT`,
+      `UPDATE appointments SET client_confirmed_via = 'auto' WHERE client_confirmed_at IS NOT NULL AND EXISTS (SELECT 1 FROM agent_actions x WHERE x.enquiry_id = appointments.enquiry_id AND x.status = 'done' AND x.title LIKE 'Sent the booking confirmation%')`,
+    ],
+  },
 ]

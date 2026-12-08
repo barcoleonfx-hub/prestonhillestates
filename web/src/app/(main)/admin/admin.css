@@ -1422,3 +1422,21 @@ kbd { font: 600 0.68rem/1 var(--sans, inherit); padding: 3px 6px; border-radius:
 .lead-agents .la-done b { color: var(--ok); }
 .lead-agents .la-held b { color: var(--gold-deep); }
 .lead-agents .la-blocked b, .lead-agents .la-skipped b { color: var(--danger); }
+
+/* Appointment page: letting the client know */
+.confirm-panel { margin-bottom: 18px; }
+.confirm-panel .cp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.confirm-panel .cp-head h2 { margin: 0; }
+.confirm-panel .cp-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.confirm-panel .cp-buttons .btn { display: inline-flex; align-items: center; gap: 6px; }
+.confirm-panel .cp-state { margin: 10px 0 0; font-size: 14px; }
+.confirm-panel .cp-state.ok { color: #1F7A45; }
+.confirm-panel .cp-state.warn { color: #9A5B12; }
+.confirm-panel .cp-state.info { color: var(--muted, #6B6658); }
+.confirm-panel .cp-hint { font-size: 13px; color: var(--muted, #6B6658); margin: 6px 0 0; }
+.confirm-panel .cp-body { margin-top: 16px; border-top: 1px solid var(--line, #E7E3D6); padding-top: 16px; display: grid; gap: 12px; max-width: 760px; }
+.confirm-panel .cp-body .field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.confirm-panel .cp-body .field .input, .confirm-panel .cp-body .field .textarea { font-weight: 400; }
+.confirm-panel .cp-to { margin: 0; font-size: 14px; }
+.confirm-panel .cp-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.confirm-panel .notice { margin: 12px 0 0; }

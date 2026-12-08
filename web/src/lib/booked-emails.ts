@@ -10,6 +10,7 @@ import { enquirySide } from './enquiry-labels'
 import { bookingEmail } from './followup-rules'
 import { fullAddress } from './appointments'
 import { viewingBookingEmail } from './viewing-rules'
+import { greetName } from './booking-confirm-rules'
 import { followupSettings } from './followups'
 import { mailboxStatus, sendFromMailbox } from './mailbox'
 import { knownBase, oneClickUrl, unsubscribeUrl } from './property-email-data'
@@ -70,7 +71,7 @@ async function sendOne(kind: 'confirm' | 'reminder', a: typeof appointments.$inf
   const staff = await db.query.admins.findFirst({ where: eq(admins.id, a.staffId) })
   const base = await knownBase()
   const when = fmtWhen(a.startsAt)
-  const first = (e.name.trim().split(/\s+/)[0] ?? '').replace(/^(mr|mrs|ms|miss|dr)\.?$/i, '')
+  const first = greetName(a.contactName || e.name)
   const p = a.propertyId ? await db.query.properties.findFirst({ where: eq(properties.id, a.propertyId) }) : null
   const viewing = a.kind === 'viewing'
   const letting = enquirySide(e, p?.channel ?? null, c?.roles) === 'lettings'
@@ -91,6 +92,7 @@ async function sendOne(kind: 'confirm' | 'reminder', a: typeof appointments.$inf
   }
   if (sc.verdict === 'hold') {
     await holdForApproval({ agent, enquiryId: e.id, title: `${label[0].toUpperCase()}${label.slice(1)} to ${e.name}`, summary: sc.summary, checks: sc.checks, payload: { channel: 'email', to, subject: m.subject, text: m.text, html: m.html, headers, purpose, template: true, chase: false } })
+    if (kind === 'confirm') await db.update(appointments).set({ clientConfirmedVia: 'held' }).where(eq(appointments.id, a.id))
     return false
   }
   const res = await sendFromMailbox({ to: [to], subject: m.subject, text: m.text, html: m.html, by: null, headers })
@@ -104,6 +106,7 @@ async function sendOne(kind: 'confirm' | 'reminder', a: typeof appointments.$inf
     return false
   }
   await recordOutgoing(e.id, { messageId: res.messageId, subject: m.subject, body: m.text, by: null, via: 'followup' })
+  if (kind === 'confirm') await db.update(appointments).set({ clientConfirmedVia: 'auto' }).where(eq(appointments.id, a.id))
   await logAction({ agent, enquiryId: e.id, kind: 'email', status: 'done', title: `Sent the ${label} to ${e.name}`, detail: `${when}: ${sc.summary}.`, checks: sc.checks })
   return true
 }

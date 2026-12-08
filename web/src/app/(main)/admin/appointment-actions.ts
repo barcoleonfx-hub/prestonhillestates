@@ -11,7 +11,11 @@ import { announce, clashesFor, getAppointment } from '@/lib/appointments'
 import { upsertContact } from '@/lib/contacts'
 import { contactLeadEvent, leadEvent } from '@/lib/leads'
 import { startAfterVisit } from '@/lib/followups'
-import { contacts } from '@/db/schema'
+import { contacts, leadEvents } from '@/db/schema'
+import { bookingPeople, textToHtml, unsubscribeHeaders } from '@/lib/booking-confirm'
+import { recordOutgoing } from '@/lib/enquiry-thread'
+import { mailboxStatus, sendFromMailbox } from '@/lib/mailbox'
+import { waBlocked } from '@/lib/whatsapp'
 import { durationLabel, fmtTime, fmtWhen, londonToIso } from '@/lib/time'
 import { now, uid } from '@/lib/util'
 
@@ -94,7 +98,9 @@ export async function saveAppointment(_prev: BookingState, form: FormData): Prom
     }
     if (existing.propertyId !== propertyId || (existing.address ?? null) !== values.address) changes.push('new address')
     const timingChanged = existing.startsAt !== startsAt || existing.reminderMin !== reminderMin
-    await db.update(appointments).set({ ...values, remindedAt: timingChanged ? (reminderDue ? ts : null) : existing.remindedAt })
+    // A new time or address: the client needs telling again (by hand, or the agent's email).
+    const tellAgain = existing.startsAt !== startsAt || existing.propertyId !== propertyId || (existing.address ?? null) !== values.address
+    await db.update(appointments).set({ ...values, remindedAt: timingChanged ? (reminderDue ? ts : null) : existing.remindedAt, ...(tellAgain ? { clientConfirmedAt: null, clientConfirmedVia: null, clientRemindedAt: null } : {}) })
       .where(eq(appointments.id, existing.id))
     await announce('changed', apptId, me.id, { changes: changes.join(', ') || 'details updated' })
   } else {
@@ -161,5 +167,58 @@ export async function recordOutcome(_prev: SimpleState, form: FormData): Promise
   // The Valuation agent follows up while they think it over: thanks today, a call, an email, a call.
   if (a.kind === 'valuation' && a.enquiryId && went && interest === 'considering') await startAfterVisit(a.enquiryId).catch((e) => console.error('after-visit follow-ups', e))
   revalidatePath('/admin', 'layout')
+  return { ok: true }
+}
+
+// ---------- letting the client know ----------
+
+/** Staff email the client to confirm the visit (the words they checked), from the office mailbox. */
+export async function sendBookingConfirmation(input: { id: string; subject: string; text: string }): Promise<SimpleState> {
+  const me = await requireAdmin()
+  const a = await getAppointment(String(input.id ?? ''))
+  if (!a || a.status !== 'scheduled') return { error: 'This appointment isn’t booked any more.' }
+  const subject = String(input.subject ?? '').trim().slice(0, 200)
+  const text = String(input.text ?? '').replace(/\r/g, '').trim().slice(0, 8000)
+  if (!subject || !text) return { error: 'Write a subject and a message first.' }
+  const { e, c, to } = await bookingPeople(a)
+  if (c?.doNotContact) return { error: 'This person asked not to be contacted.' }
+  if (!to) return { error: 'There’s no email address for them.' }
+  const box = await mailboxStatus().catch(() => null)
+  const headers = await unsubscribeHeaders(c?.id ?? null, box?.user ?? '')
+  const res = await sendFromMailbox({ to: [to], subject, text, html: textToHtml(text), by: me.id, headers })
+  if (!res.ok) return { error: res.error }
+  const at = now()
+  await db.update(appointments).set({ clientConfirmedAt: at, clientConfirmedVia: 'email' }).where(eq(appointments.id, a.id))
+  if (e) {
+    await recordOutgoing(e.id, { messageId: res.messageId, subject, body: text, by: me.id })
+    await leadEvent(e.id, 'outbound', { by: me.id, at, detail: 'Booking confirmation email' }).catch(() => {})
+  } else if (c) {
+    await db.insert(leadEvents).values({ id: uid(), enquiryId: null, contactId: c.id, kind: 'email', detail: `Email sent: ${subject}\n${text}`, createdBy: me.id, createdAt: at })
+    await contactLeadEvent(c.id, 'outbound', { by: me.id, at, detail: 'Booking confirmation email' }).catch(() => {})
+  }
+  if (c) await db.update(contacts).set({ lastContactAt: at }).where(eq(contacts.id, c.id))
+  revalidatePath(`/admin/diary/${a.id}`)
+  if (e) revalidatePath(`/admin/enquiries/${e.id}`)
+  return { ok: true }
+}
+
+/** Staff have just opened WhatsApp with the confirmation filled in: noted, so nobody (or the agent) sends another. */
+export async function logBookingWhatsApp(input: { id: string; text: string }): Promise<SimpleState> {
+  const me = await requireAdmin()
+  const a = await getAppointment(String(input.id ?? ''))
+  if (!a || a.status !== 'scheduled') return { error: 'This appointment isn’t booked any more.' }
+  const text = String(input.text ?? '').trim().slice(0, 2000)
+  if (!text) return { error: 'Write a message first.' }
+  const { e, c, e164 } = await bookingPeople(a)
+  const blocked = waBlocked({ e164, doNotContact: c?.doNotContact, stoppedAt: c?.whatsappStoppedAt })
+  if (blocked) return { error: blocked }
+  const at = now()
+  await db.update(appointments).set({ clientConfirmedAt: at, clientConfirmedVia: 'whatsapp' }).where(eq(appointments.id, a.id))
+  if (e || c) await db.insert(leadEvents).values({ id: uid(), enquiryId: e?.id ?? null, contactId: c?.id ?? null, kind: 'whatsapp', detail: `WhatsApp sent: Booking confirmation\n${text}`, createdBy: me.id, createdAt: at })
+  if (e) await leadEvent(e.id, 'outbound', { by: me.id, at, detail: 'WhatsApp message' }).catch(() => {})
+  else if (c) await contactLeadEvent(c.id, 'outbound', { by: me.id, at, detail: 'WhatsApp message' }).catch(() => {})
+  if (c) await db.update(contacts).set({ lastContactAt: at }).where(eq(contacts.id, c.id))
+  revalidatePath(`/admin/diary/${a.id}`)
+  if (e) revalidatePath(`/admin/enquiries/${e.id}`)
   return { ok: true }
 }
