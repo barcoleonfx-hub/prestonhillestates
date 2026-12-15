@@ -6,19 +6,21 @@ import { and, eq } from 'drizzle-orm'
 import { db, ready } from '@/db/client'
 import { media } from '@/db/schema'
 import { isLocalStorage, localPath, readLocal } from '@/lib/storage'
-import { pickWidth } from '@/lib/media-size'
+import { parseMediaPath, pickWidth } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * Serves locally stored uploads. Photos (and image floorplans and EPC graphs) go out resized, made once and kept on the
- * disk: at most 1920 pixels wide, or the width asked for with ?w=. ?original=1 gives the file exactly as uploaded.
+ * disk: at most 1920 pixels wide, or the width in the path (/media/w800/<key>). /media/original/<key> gives the file
+ * exactly as uploaded. (?w= and ?original=1 still work.)
  * Everything else supports byte ranges so videos can seek.
  */
 export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }> }) {
   if (!isLocalStorage()) return new Response('Not found', { status: 404 })
   const { key: parts } = await ctx.params
-  const key = parts.join('/')
+  const asked = parseMediaPath(parts)
+  const key = asked.key
   await ready()
   const m = await db.query.media.findFirst({ where: and(eq(media.storageKey, key), eq(media.status, 'ready')) })
   if (!m) return new Response('Not found', { status: 404 })
@@ -33,8 +35,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }
 
   // Pictures: a resized copy, much smaller than a phone photo.
   const url = new URL(req.url)
-  if (/^image\/(jpeg|png|webp)$/.test(m.contentType) && !url.searchParams.has('original')) {
-    const sizedFile = await resized(key, m.contentType, pickWidth(Number(url.searchParams.get('w')) || null)).catch((e) => { console.error('resize', key, e); return null })
+  if (/^image\/(jpeg|png|webp)$/.test(m.contentType) && !asked.original && !url.searchParams.has('original')) {
+    const sizedFile = await resized(key, m.contentType, asked.width ?? pickWidth(Number(url.searchParams.get('w')) || null)).catch((e) => { console.error('resize', key, e); return null })
     if (sizedFile) {
       return new Response(Readable.toWeb(readLocal(sizedFile.key)) as ReadableStream, {
         headers: { 'Content-Type': sizedFile.type, 'Content-Length': String(sizedFile.size), 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' },
