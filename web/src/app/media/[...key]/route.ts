@@ -1,13 +1,20 @@
-import { stat } from 'node:fs/promises'
+import { mkdir, rename, stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
+import path from 'node:path'
+import sharp from 'sharp'
 import { and, eq } from 'drizzle-orm'
 import { db, ready } from '@/db/client'
 import { media } from '@/db/schema'
 import { isLocalStorage, localPath, readLocal } from '@/lib/storage'
+import { pickWidth } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 
-/** Serves locally stored uploads (development). Supports byte ranges so videos can seek. */
+/**
+ * Serves locally stored uploads. Photos (and image floorplans and EPC graphs) go out resized, made once and kept on the
+ * disk: at most 1920 pixels wide, or the width asked for with ?w=. ?original=1 gives the file exactly as uploaded.
+ * Everything else supports byte ranges so videos can seek.
+ */
 export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }> }) {
   if (!isLocalStorage()) return new Response('Not found', { status: 404 })
   const { key: parts } = await ctx.params
@@ -22,6 +29,17 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }
     size = (await stat(localPath(key))).size
   } catch {
     return new Response('Not found', { status: 404 })
+  }
+
+  // Pictures: a resized copy, much smaller than a phone photo.
+  const url = new URL(req.url)
+  if (/^image\/(jpeg|png|webp)$/.test(m.contentType) && !url.searchParams.has('original')) {
+    const sizedFile = await resized(key, m.contentType, pickWidth(Number(url.searchParams.get('w')) || null)).catch((e) => { console.error('resize', key, e); return null })
+    if (sizedFile) {
+      return new Response(Readable.toWeb(readLocal(sizedFile.key)) as ReadableStream, {
+        headers: { 'Content-Type': sizedFile.type, 'Content-Length': String(sizedFile.size), 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' },
+      })
+    }
   }
 
   const headers: Record<string, string> = {
@@ -48,4 +66,26 @@ export async function GET(req: Request, ctx: { params: Promise<{ key: string[] }
   }
   const stream = Readable.toWeb(readLocal(key)) as ReadableStream
   return new Response(stream, { headers: { ...headers, 'Content-Length': String(size) } })
+}
+
+/**
+ * The picture at this width, made the first time it's asked for and kept under .sized/ on the disk. Photos become
+ * JPEGs; PNGs (floorplans, EPC graphs) stay PNGs so lines and text stay crisp. Uses the original if that's smaller.
+ */
+async function resized(key: string, type: string, width: number): Promise<{ key: string; type: string; size: number } | null> {
+  const png = type === 'image/png'
+  const out = `.sized/${width}/${key}.${png ? 'png' : 'jpg'}`
+  const dest = localPath(out)
+  const have = await stat(dest).then((s) => s.size).catch(() => null)
+  if (have == null) {
+    await mkdir(path.dirname(dest), { recursive: true })
+    const tmp = `${dest}.${process.pid}.${Date.now()}.tmp`
+    const img = sharp(localPath(key), { failOn: 'none' }).rotate().resize({ width, withoutEnlargement: true })
+    await (png ? img.png({ compressionLevel: 9, palette: true }) : img.flatten({ background: '#ffffff' }).jpeg({ quality: 80, mozjpeg: true, progressive: true })).toFile(tmp)
+    await rename(tmp, dest)
+  }
+  const size = have ?? (await stat(dest)).size
+  const original = (await stat(localPath(key))).size
+  if (size >= original && type !== 'image/webp') return null // already small: the original is fine
+  return { key: out, type: png ? 'image/png' : 'image/jpeg', size }
 }

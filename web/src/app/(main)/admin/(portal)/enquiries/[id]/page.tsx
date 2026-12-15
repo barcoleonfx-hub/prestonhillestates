@@ -30,6 +30,7 @@ import { CallScript } from './CallScript'
 import { pendingViewings } from '@/lib/viewing-agent'
 import { agentLog } from '@/lib/agents'
 import { ViewingRequestCard } from '../../ViewingRequestCard'
+import { sized } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Enquiry' }
@@ -190,7 +191,7 @@ export default async function EnquiryPage({ params, searchParams }: { params: Pr
             <h2>{valuation ? 'Their property' : 'What they asked about'}</h2>
             {p ? (
               <Link href={`/admin/properties/${p.id}`} className="ew-prop">
-                <span className="ew-prop-img">{p.media.find((m) => m.kind === 'photo') ? <img src={p.media.find((m) => m.kind === 'photo')!.url} alt="" /> : null}</span>
+                <span className="ew-prop-img">{p.media.find((m) => m.kind === 'photo') ? <img src={sized(p.media.find((m) => m.kind === 'photo')!.url, 400)} alt="" /> : null}</span>
                 <span><b>{priceLabel(p)}</b><span>{displayAddressFor(p)}</span><small>{p.ref}</small></span>
               </Link>
             ) : null}

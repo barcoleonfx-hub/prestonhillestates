@@ -8,6 +8,7 @@ import { db } from '@/db/client'
 import { enquiries } from '@/db/schema'
 import { RECENT_DAYS } from '@/lib/enquiry-labels'
 import { createProperty } from '../../actions'
+import { sized } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Properties' }
@@ -91,7 +92,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: S
                 {rows.map((p) => (
                   <tr key={p.id}>
                     <td style={{ width: 88 }}>
-                      {p.cover ? <img className="thumb" src={p.cover.url} alt="" /> : <div className="thumb-empty">No photo</div>}
+                      {p.cover ? <img className="thumb" src={sized(p.cover.url, 400)} alt="" /> : <div className="thumb-empty">No photo</div>}
                     </td>
                     <td>
                       <Link href={`/admin/properties/${p.id}`} style={{ textDecoration: 'none' }}>

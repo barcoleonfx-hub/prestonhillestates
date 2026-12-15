@@ -8,6 +8,7 @@ import { matchesForProperty, type Match } from './matching'
 import { FURNISHING, PROPERTY_TYPES, TENURES, labelFor } from './options'
 import { displayAddressFor, priceLabel, slugFor, type FullProperty } from './properties'
 import { interestsIn, type Asked, type EmailProperty, type EmailRecipient, type Feature, type Interest } from './property-email'
+import { sized } from '@/lib/media-size'
 
 // Everything the tailored property emails need, worked out from what we already hold about the listing and each person.
 
@@ -99,7 +100,7 @@ export function emailProperty(p: FullProperty, base: string): EmailProperty {
     if (tags.length) features.push({ text: s.replace(/\.$/, ''), tags, from: 'text' })
   }
   const photos = p.media.filter((m) => m.kind === 'photo' && m.status === 'ready').sort((a, b) => Number(b.isCover) - Number(a.isCover) || a.position - b.position)
-    .slice(0, 3).map((m) => (m.url.startsWith('/') ? `${base}${m.url}` : m.url))
+    .slice(0, 3).map((m) => sized(m.url.startsWith('/') ? `${base}${m.url}` : m.url, 1200))
   const type = typeText(p)
   const specs = [
     p.bedrooms ? `${p.bedrooms} bed` : '', p.bathrooms ? `${p.bathrooms} bath` : '', p.receptions ? `${p.receptions} reception` : '',
@@ -199,7 +200,7 @@ export type ListingOption = { id: string; channel: 'sale' | 'let'; label: string
 export function listingOptions(rows: (Property & { cover: { url: string } | null })[], base: string): ListingOption[] {
   return rows.map((p) => {
     const specs = [p.bedrooms ? `${p.bedrooms} bed` : p.bedrooms === 0 ? 'Studio' : '', p.bathrooms ? `${p.bathrooms} bath` : '', typeText(p) ?? ''].filter(Boolean)
-    const photo = p.cover ? (p.cover.url.startsWith('/') ? `${base}${p.cover.url}` : p.cover.url) : null
+    const photo = p.cover ? sized(p.cover.url.startsWith('/') ? `${base}${p.cover.url}` : p.cover.url, 1200) : null
     const card = { url: `${base}/properties/${slugFor(p)}`, address: displayAddressFor(p), priceText: priceLabel(p), photo, specs }
     return { id: p.id, channel: p.channel === 'let' ? 'let' as const : 'sale' as const, status: p.status, label: `${card.address} · ${card.priceText}`, card }
   })

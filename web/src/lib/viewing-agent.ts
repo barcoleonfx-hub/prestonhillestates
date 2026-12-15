@@ -21,6 +21,7 @@ import { fmtWhen, londonToIso, todayLondon } from './time'
 import { now, uid } from './util'
 import { answersText, viewingInviteEmail, viewingOtherTimeEmail, viewingSlots, type Answers } from './viewing-rules'
 import { quietReason } from './whatsapp'
+import { sized } from './media-size'
 
 // The Viewing agent (sales only for now). Minutes after a buyer asks about one of our homes for sale, it emails them
 // a link to pick a viewing time and answer a few questions about their position. Their pick comes to staff as an
@@ -95,7 +96,7 @@ async function inviteOne(e: typeof enquiries.$inferSelect, c: typeof contacts.$i
   const home = displayAddressFor(p)
   const photo = p.media.find((m) => m.kind === 'photo')?.url ?? null
   const m = viewingInviteEmail({
-    first: first(e.name), home, price: priceLabel(p), photo: photo && /^https?:/.test(photo) ? photo : photo ? `${base}${photo}` : null,
+    first: first(e.name), home, price: priceLabel(p), photo: sized(photo && /^https?:/.test(photo) ? photo : photo ? `${base}${photo}` : null, 1200),
     homeUrl: `${base}/properties/${slugFor(p)}`, bookUrl: `${base}/viewing/${t}`, me: '', unsubscribeUrl: c ? unsubscribeUrl(base, c.id) : null,
   })
   const headers: Record<string, string> = c ? { 'List-Unsubscribe': `<${oneClickUrl(base, c.id)}>, <mailto:${mailbox}?subject=Unsubscribe>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {}

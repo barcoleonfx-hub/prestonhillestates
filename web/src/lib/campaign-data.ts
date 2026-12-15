@@ -14,6 +14,7 @@ import { emailProperty } from './property-email-data'
 import { LR_CREDIT, PATCH, TYPE_LABEL, lrTypeFor, salesOnStreet, typePlural } from './sold-prices'
 import { knownBase, oneClickUrl, unsubscribeUrl } from './property-email-data'
 import { now } from './util'
+import { sized } from '@/lib/media-size'
 
 // ---------- what goes in the emails ----------
 
@@ -97,7 +98,7 @@ export async function campaignShared(base: string, content?: Content | null): Pr
   const listings: Listing[] = live.map((p) => {
     const type = labelFor(PROPERTY_TYPES, p.propertyType)
     return {
-      id: p.id, url: `${base}/properties/${slugFor(p)}`, photo: p.cover ? (p.cover.url.startsWith('/') ? `${base}${p.cover.url}` : p.cover.url) : null,
+      id: p.id, url: `${base}/properties/${slugFor(p)}`, photo: p.cover ? sized(p.cover.url.startsWith('/') ? `${base}${p.cover.url}` : p.cover.url, 1200) : null,
       channel: p.channel === 'let' ? 'let' : 'sale', priceText: priceLabel(p), price: p.price, address: unshout(displayAddressFor(p)), headline: unshout(headlineFor(p)),
       unusual: unusualLot({ address: displayAddressFor(p), headline: headlineFor(p), type, beds: p.bedrooms }),
       specs: [p.bedrooms ? `${p.bedrooms} bed` : '', p.bathrooms ? `${p.bathrooms} bath` : '', type, p.channel === 'let' && p.furnishing ? labelFor(FURNISHING, p.furnishing) : '', p.status === 'under_offer' ? 'Under offer' : ''].filter(Boolean),
