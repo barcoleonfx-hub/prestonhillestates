@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { PROPERTY_TYPES } from '@/lib/options'
 import { displayAddressFor, headlineFor, listPublished, priceLabel, slugFor, statusLabel } from '@/lib/properties'
+import { sized } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 
@@ -125,7 +126,7 @@ export default async function PropertySearch({ searchParams }: { searchParams: S
           {rows.map((p) => (
             <Link key={p.id} href={`/properties/${slugFor(p)}`} className="pcard">
               <div className="img">
-                {p.cover ? <img src={p.cover.url} alt={p.cover.caption || displayAddressFor(p)} loading="lazy" /> : null}
+                {p.cover ? <img src={sized(p.cover.url, 800)} alt={p.cover.caption || displayAddressFor(p)} loading="lazy" /> : null}
                 {p.status !== 'available' ? <span className="tag state">{statusLabel(p.status)}</span> : <span className="tag">{p.channel === 'let' ? 'To let' : 'For sale'}</span>}
               </div>
               <div className="body">

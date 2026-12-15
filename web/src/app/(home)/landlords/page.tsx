@@ -9,6 +9,7 @@ import { Reviews } from '../Reviews'
 import { RentEstimate } from './RentEstimate'
 import '../valuation/valuation.css'
 import './landlords.css'
+import { sized } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
@@ -137,7 +138,7 @@ export default async function LandlordsPage() {
             <div className="lx-let-grid">
               {shown.map((p) => (
                 <a key={p.id} className="lx-let rv" href={`/properties/${slugFor(p)}`}>
-                  <span className="lx-let-img">{p.cover ? <img src={p.cover.url} alt="" loading="lazy" /> : null}</span>
+                  <span className="lx-let-img">{p.cover ? <img src={sized(p.cover.url, 800)} alt="" loading="lazy" /> : null}</span>
                   <span className="lx-let-body"><b>{priceLabel(p)}</b><span>{headlineFor(p)}</span><small>{displayAddressFor(p)}</small></span>
                 </a>
               ))}

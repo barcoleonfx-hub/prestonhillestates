@@ -9,6 +9,7 @@ import { withHeroFilm } from './hero-film'
 import { LR_CREDIT, patchSummary } from '@/lib/sold-prices'
 import { googleSummary, reviewsFor } from '@/lib/reviews-data'
 import './reviews.css'
+import { sized } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +26,7 @@ function card(p: Awaited<ReturnType<typeof listPublished>>[number], i: number): 
     labelFor(PROPERTY_TYPES, p.propertyType),
   ].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')
   const visual = p.cover
-    ? `<img class="photo" src="${esc(p.cover.url)}" alt="" loading="lazy"/>`
+    ? `<img class="photo" src="${esc(sized(p.cover.url, 800))}" alt="" loading="lazy"/>`
     : `<svg viewBox="0 0 400 240"><use href="#${ART[p.propertyType ?? ''] ?? 'fc-semi'}"/></svg>`
   const status = p.status !== 'available' ? `<span class="status">${esc(statusLabel(p.status))}</span>` : ''
   return `<a class="prop rv${i ? ` d${i}` : ''}" href="/properties/${esc(slugFor(p))}">

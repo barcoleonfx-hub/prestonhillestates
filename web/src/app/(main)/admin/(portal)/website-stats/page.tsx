@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/auth'
 import { siteStats, type Range } from '@/lib/site-stats'
+import { diskUsage, sizeLabel } from '@/lib/disk-usage'
 import { AutoRefresh } from '../AutoRefresh'
 
 export const dynamic = 'force-dynamic'
@@ -15,7 +16,7 @@ export default async function WebsiteStatsPage({ searchParams }: { searchParams:
   await requireAdmin()
   const sp = await searchParams
   const range: Range = sp.range === 'today' || sp.range === '7' ? sp.range : '30'
-  const s = await siteStats(range)
+  const [s, disk] = await Promise.all([siteStats(range), diskUsage().catch(() => null)])
   const r = s.range
   const max = Math.max(1, ...s.daily.map((d) => d.visitors))
   const rangeName = RANGES.find(([k]) => k === range)![1].toLowerCase()
@@ -88,6 +89,23 @@ export default async function WebsiteStatsPage({ searchParams }: { searchParams:
         <section className="card card-pad"><h2>Phones and computers</h2>{table(r.devices, 'visitors', devTotal)}</section>
       </div>
       {s.counting ? null : <p className="ws-note" style={{ marginTop: 14 }}>Counting starts now: visits before today weren’t recorded.</p>}
+      {disk && disk.rows.length ? (
+        <section className="card card-pad" style={{ marginTop: 18 }}>
+          <h2>Storage on the server <span className="ws-sub">{sizeLabel(disk.total)} in all</span></h2>
+          <ul className="ws-list">{disk.rows.map((r) => (
+            <li key={r.label}><span className="ws-name">{r.label}{r.files ? ` (${n(r.files)})` : ''}</span><span className="ws-bar" aria-hidden="true"><i style={{ width: `${Math.max(3, (r.bytes / Math.max(1, disk.rows[0].bytes)) * 100)}%` }} /></span><b>{sizeLabel(r.bytes)}</b><small>{Math.round((r.bytes / Math.max(1, disk.total)) * 100)}%</small></li>
+          ))}</ul>
+          {disk.biggest.length ? (
+            <>
+              <h3 style={{ marginTop: 16 }}>Biggest files</h3>
+              <ul className="ws-list">{disk.biggest.map((b, i) => (
+                <li key={i}><span className="ws-name"><Link href={`/admin/properties/${b.propertyId}`}>{b.ref ?? 'Property'}</Link> · {b.kind}{b.name ? ` · ${b.name}` : ''}</span><b>{sizeLabel(b.bytes)}</b></li>
+              ))}</ul>
+            </>
+          ) : null}
+          <p className="ws-note">Photos go out to visitors and email inboxes resized (a phone photo of several MB becomes a few hundred KB), so these sizes are what’s stored, not what’s sent each time.</p>
+        </section>
+      ) : null}
     </>
   )
 }

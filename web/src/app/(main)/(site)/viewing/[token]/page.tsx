@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { viewingPage } from '@/lib/viewing-agent'
 import { ViewingPicker } from './ViewingPicker'
+import { sized } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Book a viewing · Preston Hill Estates', robots: { index: false, follow: false } }
@@ -14,7 +15,7 @@ export default async function ViewingBookingPage({ params }: { params: Promise<{
   return (
     <div className="wrap vb">
       <div className="vb-home">
-        {v.home.photo ? <img src={v.home.photo} alt="" /> : null}
+        {v.home.photo ? <img src={sized(v.home.photo, 800)} alt="" /> : null}
         <div>
           <div className="vb-kicker">Book a viewing</div>
           <h1>{v.home.label}</h1>

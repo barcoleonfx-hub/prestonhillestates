@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import type { MediaItem } from '@/lib/properties'
 import { MEDIA_RULES, type MediaKind } from '@/lib/options'
 import { deleteMedia, reorderMedia, setCoverPhoto, updateMediaCaption } from '../../../actions'
+import { sized } from '@/lib/media-size'
 
 const GROUPS: { kind: MediaKind; hint: string; multiple: boolean }[] = [
   { kind: 'photo', hint: 'JPG, PNG or WebP, up to 25 MB each. The first photo is the main picture. Drag them into order, or use the arrows.', multiple: true },
@@ -135,7 +136,7 @@ function Group({ propertyId, kind, hint, multiple, items }: { propertyId: string
               onDrop={(e) => { e.preventDefault(); onDropTile(m.id); setOverId(null) }}
             >
               <div className="preview">
-                {isImage(m) ? <img src={m.url} alt={m.caption || ''} loading="lazy" />
+                {isImage(m) ? <img src={sized(m.url, 400)} alt={m.caption || ''} loading="lazy" />
                   : isVideo(m) ? <video src={m.url} muted preload="metadata" />
                     : <span className="doc">PDF</span>}
               </div>

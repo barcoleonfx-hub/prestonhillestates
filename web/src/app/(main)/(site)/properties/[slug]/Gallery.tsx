@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
+import { sized } from '@/lib/media-size'
 
 type Photo = { id: string; url: string; caption: string | null }
 
@@ -33,7 +34,7 @@ export function Gallery({ photos, alt }: { photos: Photo[]; alt: string }) {
           <div className="side">
             {rest.slice(0, 2).map((p, i) => (
               <button key={p.id} type="button" onClick={() => setOpen(i + 1)} aria-label={`Open photo ${i + 2}`}>
-                <img src={p.url} alt={p.caption || ''} loading="lazy" />
+                <img src={sized(p.url, 800)} alt={p.caption || ''} loading="lazy" />
               </button>
             ))}
           </div>

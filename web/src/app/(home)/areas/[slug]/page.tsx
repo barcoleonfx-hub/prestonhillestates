@@ -11,6 +11,7 @@ import { PageChrome } from '../../PageChrome'
 import '@/components/sold-prices.css'
 import '../../valuation/valuation.css'
 import '../areas.css'
+import { sized } from '@/lib/media-size'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,7 +46,7 @@ export default async function AreaPage({ params }: { params: Params }) {
       <div className="visual">
         <span className={`pill${p.channel === 'let' ? ' let' : ''}`}>{p.channel === 'let' ? 'To let' : 'For sale'}</span>
         {p.status !== 'available' ? <span className="status">{statusLabel(p.status)}</span> : null}
-        {p.cover ? <img className="photo" src={p.cover.url} alt="" loading="lazy" /> : null}
+        {p.cover ? <img className="photo" src={sized(p.cover.url, 800)} alt="" loading="lazy" /> : null}
       </div>
       <div className="body">
         <div className="price">{priceLabel(p)}</div>
